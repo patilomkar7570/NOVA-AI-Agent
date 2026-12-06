@@ -1,6 +1,6 @@
-# NOVA Beta 0.7 — Standalone Desktop App, Assistant Hub & Platform Engine
+# NOVA Beta 0.7.1 — The Setup Update
 
-**Release tag:** `v0.7.0-beta`  
+**Release tag:** `v0.7.1-beta`  
 **Release status:** Beta (Development line)  
 **Core identity:** NOVA is the core local-first AI assistant in the NOVA ecosystem.
 

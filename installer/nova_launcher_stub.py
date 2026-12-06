@@ -72,6 +72,15 @@ def main() -> int:
         )
         return 1
 
+    setup_marker = nova_home / "runtime" / ".setup_complete"
+    force_setup = "--setup" in sys.argv
+    if force_setup or not setup_marker.is_file() or not (nova_home / ".venv" / "Scripts" / "python.exe").is_file():
+        try:
+            from nova_setup_ui import NovaSetupWindow
+            NovaSetupWindow(nova_home).run()
+        except Exception:
+            pass
+
     pyw = nova_home / ".venv" / "Scripts" / "pythonw.exe"
     py = nova_home / ".venv" / "Scripts" / "python.exe"
     python_exe = str(pyw if pyw.is_file() else (py if py.is_file() else "pythonw"))

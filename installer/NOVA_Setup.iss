@@ -1,7 +1,7 @@
 ; NOVA Desktop Windows Installer Script (Inno Setup 6)
 
 #define MyAppName "NOVA"
-#define MyAppVersion "0.7.0-beta"
+#define MyAppVersion "0.7.1-beta"
 #define MyAppPublisher "NOVA Local AI"
 #define MyAppExeName "NOVA.exe"
 #define ProjectRoot "c:\Users\dudha\OneDrive\Documents\AI-Agent"
@@ -17,7 +17,7 @@ DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir={#ProjectRoot}\installer\output
-OutputBaseFilename=NOVA-Desktop-Setup-0.7.0-beta
+OutputBaseFilename=NOVA-Desktop-Setup-0.7.1-beta
 SetupIconFile={#ProjectRoot}\nova_app.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma2
