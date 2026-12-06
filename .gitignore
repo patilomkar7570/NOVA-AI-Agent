@@ -76,6 +76,18 @@ nova_desktop_memory.sqlite3
 nova_desktop_memory.sqlite3-shm
 nova_desktop_memory.sqlite3-wal
 
+nova_assistant_features.sqlite3
+nova_assistant_features.sqlite3-shm
+nova_assistant_features.sqlite3-wal
+
+nova_platform.sqlite3
+nova_platform.sqlite3-shm
+nova_platform.sqlite3-wal
+
+*.sqlite3-shm
+*.sqlite3-wal
+runtime/
+
 # Desktop capture and vision snapshots
 screenshots/
 
@@ -142,5 +154,30 @@ Desktop.ini
 .vscode/
 .idea/
 
-# Generated local Voicebox audio
-runtime/voicebox_audio/
+# Generated local Voicebox audio & runtime data
+runtime/
+logs/
+backups/
+*.sqlite
+*.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal
+*.db
+*.db-shm
+*.db-wal
+chat_history*.json
+*conversations*.json
+nova_desktop_config.json
+coder_permissions.json
+*api_key*
+*secret*
+!.github/
+
+# Installer build outputs & binaries (keep source scripts tracked)
+installer/dist/
+installer/output/
+installer/build/
+installer/nova_home.txt
+*.exe
+*.msi
+*.spec

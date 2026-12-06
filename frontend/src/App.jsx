@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import './App.css'
 import './styles/nova-bronze-theme.css'
+import './styles/nova-solar-theme.css'
+import './styles/nova-cinematic-ui.css'
+import { playCompletionChime } from './services/novaAudioCue.js'
 import { startWavBackup, startMicLevelMonitor, transcribeWithVoicebox } from './voice/voiceController.js'
 import { createVoicePlaybackQueue } from './voice/voicePlaybackQueue.js'
 import { startVoiceActivityCapture, transcribeVoiceSegment } from './voice/voiceActivityController.js'
@@ -12,6 +15,20 @@ import { ResponseStream } from './components/prompt-kit/response-stream.jsx'
 import CapybaraLoader from './components/loader/CapybaraLoader.jsx'
 import ModelSelector from './components/selector/ModelSelector.jsx'
 import ModelsSettings from './components/settings/ModelsSettings.jsx'
+import DesktopTitleBar from './components/desktop/DesktopTitleBar.jsx'
+import { MermaidBlock, ChartBlock, FencedCodeBlock } from './components/chat/InteractiveBlocks.jsx'
+import { extractPreviewHtml } from './components/chat/previewUtils.js'
+import { WakeWordListener } from './voice/wakeWordDetector.js'
+import { initNovaGlassEngine } from './services/novaGlassEngine.js'
+
+const DesktopChatView = lazy(() => import('./components/desktop/DesktopChatView.jsx'))
+const AssistantHub = lazy(() => import('./components/hub/AssistantHub.jsx'))
+const LivePreviewSandbox = lazy(() => import('./components/chat/LivePreviewSandbox.jsx'))
+const ExportChatModal = lazy(() => import('./components/chat/ExportChatModal.jsx'))
+const CommandPaletteModal = lazy(() => import('./components/palette/CommandPaletteModal.jsx'))
+
+// Initialize Nova Glass hardware detection & fallback tier immediately
+initNovaGlassEngine()
 
 
 const ACCENT_THEMES = [
@@ -36,6 +53,21 @@ const ACCENT_THEMES = [
     sidebar: '#efebe1',
     curveBack: '#e5e0d5',
     curveFront: '#dcd6c8',
+  },
+  {
+    id: 'solar',
+    name: 'NOVA Solar',
+    special: true,
+    tag: 'Special Theme',
+    subtitle: 'Radiant Amber & Obsidian Edition',
+    primary: '#f59e0b',
+    hover: '#d97706',
+    light: '#fcd34d',
+    highlight: '#fde68a',
+    soft: '#fdfaf2',
+    sidebar: '#f5eedb',
+    curveBack: '#eadec0',
+    curveFront: '#dfd0aa',
   },
 ]
 
@@ -554,7 +586,7 @@ function VoiceProfilePicker({ profiles, value, onValueChange, onPreview, onOpen,
   )
 }
 
-function renderMessageContent(content) {
+function renderInlineSegments(content, keyPrefix = 'seg') {
   const text = String(content || '')
   const pattern = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|\*\*(.+?)\*\*/g
   const nodes = []
@@ -562,20 +594,49 @@ function renderMessageContent(content) {
   let match
 
   while ((match = pattern.exec(text)) !== null) {
-    if (match.index > cursor) nodes.push(<span key={`text-${cursor}`}>{text.slice(cursor, match.index)}</span>)
+    if (match.index > cursor) nodes.push(<span key={`${keyPrefix}-text-${cursor}`}>{text.slice(cursor, match.index)}</span>)
     if (match[1] && match[2]) {
       nodes.push(
-        <a key={`link-${match.index}`} href={match[2]} target="_blank" rel="noreferrer">
+        <a key={`${keyPrefix}-link-${match.index}`} href={match[2]} target="_blank" rel="noreferrer">
           {match[1]}
         </a>
       )
     } else if (match[3]) {
-      nodes.push(<strong key={`bold-${match.index}`}>{match[3]}</strong>)
+      nodes.push(<strong key={`${keyPrefix}-bold-${match.index}`}>{match[3]}</strong>)
     }
     cursor = pattern.lastIndex
   }
 
-  if (cursor < text.length) nodes.push(<span key={`text-${cursor}`}>{text.slice(cursor)}</span>)
+  if (cursor < text.length) nodes.push(<span key={`${keyPrefix}-text-${cursor}`}>{text.slice(cursor)}</span>)
+  return nodes
+}
+
+function renderMessageContent(content, { dark = false, onOpenPreview = null } = {}) {
+  const text = String(content || '')
+  const fencePattern = /```([a-zA-Z0-9_+-]*)\n([\s\S]*?)```/g
+  const nodes = []
+  let cursor = 0
+  let match
+
+  while ((match = fencePattern.exec(text)) !== null) {
+    if (match.index > cursor) {
+      nodes.push(...renderInlineSegments(text.slice(cursor, match.index), `seg-${cursor}`))
+    }
+    const lang = (match[1] || '').trim().toLowerCase()
+    const blockCode = match[2] || ''
+    if (lang === 'mermaid') {
+      nodes.push(<MermaidBlock key={`mmd-${match.index}`} code={blockCode} dark={dark} />)
+    } else if (lang === 'chart') {
+      nodes.push(<ChartBlock key={`chart-${match.index}`} rawSpec={blockCode} />)
+    } else {
+      nodes.push(<FencedCodeBlock key={`code-${match.index}`} lang={lang} code={blockCode} onOpenPreview={onOpenPreview} />)
+    }
+    cursor = fencePattern.lastIndex
+  }
+
+  if (cursor < text.length) {
+    nodes.push(...renderInlineSegments(text.slice(cursor), `seg-${cursor}`))
+  }
   return nodes
 }
 
@@ -616,6 +677,14 @@ function describeActivityEvent(event) {
 
 
 function App() {
+  const [compactViewActive, setCompactViewActive] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search)
+      return params.get('view') === 'compact'
+    } catch {
+      return false
+    }
+  })
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem('nova-sidebar-collapsed') === 'true')
 
   const [sidebarWidth, setSidebarWidth] = useState(() => {
@@ -629,6 +698,33 @@ const [task, setTask] = useState('')
   const activeTaskIdRef = useRef(null)
   const [activityMessage, setActivityMessage] = useState('Ready for your next request.')
   const [activityAgent, setActivityAgent] = useState('')
+  const [coderPlanState, setCoderPlanState] = useState({
+    steps: [],
+    activeAction: '',
+    filesTouched: [],
+    logs: [],
+    expanded: true,
+    showLogs: false,
+    chatId: null,
+  })
+  const [livePreviewOpen, setLivePreviewOpen] = useState(false)
+  const [livePreviewGap, setLivePreviewGap] = useState(0)
+  const [previewHtmlOverride, setPreviewHtmlOverride] = useState('')
+  const [livePreviewNonce, setLivePreviewNonce] = useState(0)
+  const [exportChatTarget, setExportChatTarget] = useState(null)
+  const [chatContextMenu, setChatContextMenu] = useState(null)
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const [hubInitialTab, setHubInitialTab] = useState('reminders')
+  const [incognitoMode, setIncognitoMode] = useState(false)
+  const [incognitoMessages, setIncognitoMessages] = useState([])
+  const [attachedDoc, setAttachedDoc] = useState(null)
+  const [lastUndoId, setLastUndoId] = useState('')
+  const [proactiveToasts, setProactiveToasts] = useState([])
+  const [ambientKind, setAmbientKind] = useState('')
+  const [focusEndsAt, setFocusEndsAt] = useState(0)
+  const [focusRemainingSec, setFocusRemainingSec] = useState(0)
+  const ambientAudioCtxRef = useRef(null)
+  const fileUploadInputRef = useRef(null)
   const activityEventCursorRef = useRef('0')
   const [listening, setListening] = useState(false)
   const [localRetryAvailable, setLocalRetryAvailable] = useState(false)
@@ -677,6 +773,10 @@ const [task, setTask] = useState('')
   const [voiceCaptionsEnabled, setVoiceCaptionsEnabled] = useState(() => localStorage.getItem('nova-voice-captions-enabled') !== 'false')
   const [voiceContinuousEnabled, setVoiceContinuousEnabled] = useState(() => localStorage.getItem('nova-voice-continuous-enabled') !== 'false')
   const [voiceAutomaticInterruptionEnabled, setVoiceAutomaticInterruptionEnabled] = useState(() => localStorage.getItem('nova-voice-auto-interruption') !== 'false')
+  const [wakeWordEnabled, setWakeWordEnabled] = useState(() => localStorage.getItem('nova-wake-word-enabled') === 'true')
+  const wakeWordEnabledRef = useRef(false)
+  const [wakeWordStatus, setWakeWordStatus] = useState('idle')
+  const wakeWordListenerRef = useRef(null)
   const [voiceSpeechSpeed, setVoiceSpeechSpeed] = useState(() => { const saved = Number(localStorage.getItem('nova-voice-speech-speed')); return Number.isFinite(saved) && saved >= 0.8 && saved <= 1.25 ? saved : 1 })
   const [voiceCaptureRetryNonce, setVoiceCaptureRetryNonce] = useState(0)
   const [voiceModeTranscript, setVoiceModeTranscript] = useState('')
@@ -697,11 +797,16 @@ const [task, setTask] = useState('')
   const voiceModeBrowserRecognitionActiveRef = useRef(false)
   const voiceModeBrowserFinalTranscriptRef = useRef('')
   const voiceModeBrowserInterimTranscriptRef = useRef('')
-  const voiceModeRecognitionRestartTimerRef = useRef(null)
   const voiceAutoSubmitLockRef = useRef(false)
   const voicePendingUtterancesRef = useRef([])
   const voiceInterruptionPendingRef = useRef(false)
   const runTaskRef = useRef(null)
+  const toggleVoiceInputRef = useRef(null)
+  const stopReadAloudRef = useRef(null)
+  const openVoiceModeRef = useRef(null)
+  const closeVoiceModeRef = useRef(null)
+  const continuousHandlersRef = useRef({ onBrowser: null, onUtterance: null })
+  const voiceboxCheckedRef = useRef(false)
 
   // Keep the mutable control-flow ref and render-visible state in sync.
   // Refs remain useful inside async callbacks; JSX reads the state snapshot.
@@ -713,6 +818,13 @@ const [task, setTask] = useState('')
   const [userName, setUserName] = useState(() => localStorage.getItem('nova-user-name') || 'Omkar')
   const [nameDraft, setNameDraft] = useState(() => localStorage.getItem('nova-user-name') || 'Omkar')
   const [running, setRunning] = useState(false)
+  const wasRunningRef = useRef(false)
+  useEffect(() => {
+    if (wasRunningRef.current && !running) {
+      playCompletionChime()
+    }
+    wasRunningRef.current = running
+  }, [running])
   const [pendingApproval, setPendingApproval] = useState(null)
   const [approvalBusy, setApprovalBusy] = useState(false)
   const [stopArmed, setStopArmed] = useState(false)
@@ -744,7 +856,7 @@ const [task, setTask] = useState('')
     return ACCENT_THEMES.some((theme) => theme.id === saved) ? saved : 'bronze'
   })
   const [conversationLanguage, setConversationLanguage] = useState(() => normalizeConversationLanguage(localStorage.getItem('nova-conversation-language'), 'en'))
-  const [settingsTab, setSettingsTab] = useState('display')
+  const [settingsTab, setSettingsTab] = useState('hub')
   const [chatSearchOpen, setChatSearchOpen] = useState(false)
   const [chatSearchQuery, setChatSearchQuery] = useState('')
   const [voiceProfiles, setVoiceProfiles] = useState([])
@@ -758,13 +870,71 @@ const [task, setTask] = useState('')
   const [systemDark, setSystemDark] = useState(() => window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false)
   const darkMode = themeMode === 'dark' || (themeMode === 'system' && systemDark)
 
+  const [isDesktopApp, setIsDesktopApp] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search)
+      return Boolean(window.pywebview || params.get('desktop') === '1')
+    } catch {
+      return false
+    }
+  })
+
+  const [desktopConfig, setDesktopConfig] = useState({
+    avatar: 'logo',
+    size_preset: 'small',
+    always_on_top: true,
+    mini_width: 440,
+    mini_height: 640,
+  })
+
+  useEffect(() => {
+    fetch('http://127.0.0.1:8000/api/desktop/config')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.config && typeof d.config === 'object') {
+          setDesktopConfig((prev) => ({ ...prev, ...d.config }))
+        }
+      })
+      .catch(() => {})
+    const onPywebviewReady = () => {
+      setIsDesktopApp(true)
+      window.pywebview?.api?.get_desktop_config?.().then((cfg) => {
+        if (cfg && typeof cfg === 'object') {
+          setDesktopConfig((prev) => ({ ...prev, ...cfg }))
+        }
+      }).catch(() => {})
+    }
+    if (window.pywebview) {
+      onPywebviewReady()
+    } else {
+      window.addEventListener('pywebviewready', onPywebviewReady)
+      return () => window.removeEventListener('pywebviewready', onPywebviewReady)
+    }
+  }, [])
+
+  const updateDesktopConfig = useCallback((patch) => {
+    setDesktopConfig((prev) => ({ ...prev, ...patch }))
+    window.pywebview?.api?.update_desktop_config?.(patch).catch(() => {})
+    fetch('http://127.0.0.1:8000/api/desktop/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    }).catch(() => {})
+  }, [])
+
   useEffect(() => {
     localStorage.setItem('nova-theme', themeMode)
-  }, [themeMode])
+    if (isDesktopApp) {
+      window.pywebview?.api?.update_desktop_config?.({ theme: darkMode ? 'dark' : 'light' }).catch(() => {})
+    }
+  }, [themeMode, darkMode, isDesktopApp])
 
   useEffect(() => {
     localStorage.setItem('nova-accent-theme', accentTheme)
-  }, [accentTheme])
+    if (isDesktopApp) {
+      window.pywebview?.api?.update_desktop_config?.({ accent: accentTheme }).catch(() => {})
+    }
+  }, [accentTheme, isDesktopApp])
 
   useEffect(() => {
     localStorage.setItem('nova-conversation-language', conversationLanguage)
@@ -855,9 +1025,16 @@ const [task, setTask] = useState('')
     }
   }, [])
 
+  // Keep Voicebox profiles idle unless reachable (avoids 503 startup noise) or explicitly refreshed in Settings/Speech
   useEffect(() => {
-    void loadVoiceProfiles()
-  }, [loadVoiceProfiles])
+    if ((activeSection === 'settings' && settingsTab === 'speech') || voiceRecognitionMode === 'local') {
+      if (systemSnapshot?.health?.voicebox_reachable) {
+        void loadVoiceProfiles()
+      } else {
+        setVoiceProfilesError('Optional Voicebox TTS server is offline. NOVA browser voice works automatically.')
+      }
+    }
+  }, [activeSection, settingsTab, voiceRecognitionMode, systemSnapshot?.health?.voicebox_reachable, loadVoiceProfiles])
 
   // Best-effort Voicebox Whisper warm-up. There is deliberately no settings
   // status card: a failed optional preload must never look like STT is broken.
@@ -1035,7 +1212,7 @@ const [task, setTask] = useState('')
   }
 
   useEffect(() => () => {
-    stopReadAloud()
+    stopReadAloudRef.current?.()
     const context = speechAudioContextRef.current
     speechAudioContextRef.current = null
     if (context && context.state !== 'closed') void context.close().catch(() => {})
@@ -1140,13 +1317,14 @@ const [task, setTask] = useState('')
   }
 
   const openChat = (chatId) => {
+    setIncognitoMode(false)
     setActiveChatId(chatId)
     setActiveSection('chat')
     setActivityMessage('Conversation ready. Send a message to continue.')
   }
 
   const activeChat = chats.find((chat) => chat.id === activeChatId) || null
-  const activeChatMessages = activeChat?.messages || []
+  const activeChatMessages = incognitoMode ? incognitoMessages : (activeChat?.messages || [])
   const latestAssistantMessageIndex = activeChatMessages.reduce((last, message, index) => (
     message?.role === 'user' ? last : index
   ), -1)
@@ -1297,8 +1475,12 @@ const [task, setTask] = useState('')
   }
 
   const runTask = async (commandOverride = null, sourceOptions = {}) => {
-    const command = (commandOverride ?? task).trim()
-    if (!command || running || taskStarting || taskSubmissionRef.current) return
+    const rawCommand = (commandOverride ?? task).trim()
+    if (!rawCommand || running || taskStarting || taskSubmissionRef.current) return
+    const command = attachedDoc
+      ? `[Attached File: ${attachedDoc.filename}]\n${attachedDoc.text.slice(0, 6000)}\n\nUser Question: ${rawCommand}`
+      : rawCommand
+    if (attachedDoc) setAttachedDoc(null)
     const submittedFromVoice = voiceTranscriptReady || Boolean(sourceOptions.fromVoiceMode)
     // Voice Mode streams model text into Voicebox as it arrives. The mic mute
     // remains input-only: it must not cancel NOVA's speaker output.
@@ -1351,6 +1533,15 @@ const [task, setTask] = useState('')
     setStatusMessage('')
     setActivityMessage('Preparing your conversation…')
     setActivityAgent('')
+    setCoderPlanState({
+      steps: [],
+      activeAction: '',
+      filesTouched: [],
+      logs: [],
+      expanded: true,
+      showLogs: false,
+      chatId: activeChatId || null,
+    })
 
     // Every submission from Home starts a fresh conversation. A message sent
     // from an already-open conversation continues that conversation instead.
@@ -1362,11 +1553,18 @@ const [task, setTask] = useState('')
     }
 
     try {
-      const saved = await savePromptToHistory(command, mustCreateNewChat)
-      if (!saved?.chatId) {
-        throw new Error('Could not save chat history. Please try sending your message again.')
+      let targetChatId = activeChatId || 'incognito-session'
+      let saved = { chatId: targetChatId, createdNewChat: false }
+      if (incognitoMode) {
+        setIncognitoMessages((prev) => [...prev, { role: 'user', content: rawCommand, time: Date.now() / 1000 }])
+        if (startedFromHome) setActiveSection('chat')
+      } else {
+        saved = await savePromptToHistory(command, mustCreateNewChat)
+        if (!saved?.chatId) {
+          throw new Error('Could not save chat history. Please try sending your message again.')
+        }
+        if (saved.createdNewChat) setActiveSection('chat')
       }
-      if (saved.createdNewChat) setActiveSection('chat')
 
       setActivityMessage('Sending your request…')
 
@@ -1395,6 +1593,7 @@ const [task, setTask] = useState('')
           voice_stream: voiceStreamingEnabled,
           language: conversationLanguage,
           mode: agentMode,
+          incognito: incognitoMode,
         }),
       })
       const data = await response.json()
@@ -1438,11 +1637,44 @@ const [task, setTask] = useState('')
               }
             }
             const activityEvents = freshEvents.filter((event) => event?.event !== 'assistant_token')
-            const descriptions = activityEvents.map(describeActivityEvent).filter(Boolean)
-            if (descriptions.length) setActivityMessage(descriptions[descriptions.length - 1])
+            const planEvents = activityEvents.filter((event) => event?.event === 'coder_plan' || event?.kind === 'coder_plan')
+            const stepLogEvents = activityEvents.filter((event) => event?.event === 'coder_step' || event?.kind === 'coder_step')
+
+            if (planEvents.length || stepLogEvents.length) {
+              let latestPlan = null
+              for (const pe of planEvents) {
+                try {
+                  latestPlan = JSON.parse(String(pe?.message || '{}'))
+                } catch {
+                  // Ignore malformed plan JSON
+                }
+              }
+              const freshLogs = stepLogEvents.map((se) => String(se?.message || '').trim()).filter(Boolean)
+              setCoderPlanState((prev) => ({
+                ...prev,
+                chatId: saved.chatId,
+                steps: Array.isArray(latestPlan?.steps) ? latestPlan.steps : prev.steps,
+                activeAction: latestPlan?.active_action || prev.activeAction,
+                filesTouched: Array.isArray(latestPlan?.files_touched) && latestPlan.files_touched.length
+                  ? latestPlan.files_touched
+                  : prev.filesTouched,
+                logs: freshLogs.length ? [...prev.logs, ...freshLogs].slice(-25) : prev.logs,
+              }))
+              if (latestPlan?.active_action) {
+                setActivityMessage(latestPlan.active_action)
+              } else if (freshLogs.length) {
+                setActivityMessage(freshLogs[freshLogs.length - 1])
+              }
+            }
+
+            const nonPlanEvents = activityEvents.filter((event) => (
+              event?.event !== 'coder_plan' && event?.kind !== 'coder_plan'
+            ))
+            const descriptions = nonPlanEvents.map(describeActivityEvent).filter(Boolean)
+            if (descriptions.length && !planEvents.length) setActivityMessage(descriptions[descriptions.length - 1])
             const latestAgent = [...activityEvents].reverse().find((event) => event?.agent)?.agent
             if (latestAgent) {
-              const labels = { planner: 'Planner', research: 'Research agent', researcher: 'Research agent', browser: 'Browser agent', coding: 'Coding agent', file: 'File agent' }
+              const labels = { planner: 'Planner', research: 'Research agent', researcher: 'Research agent', browser: 'Browser agent', coder: 'Coder agent', coding: 'Coding agent', file: 'File agent' }
               const key = String(latestAgent).toLowerCase().replace(/\s+agent$/i, '')
               setActivityAgent(labels[key] || `${String(latestAgent).replace(/[-_]/g, ' ')} agent`)
             }
@@ -1492,9 +1724,19 @@ const [task, setTask] = useState('')
         }
       }
 
-      await loadChats(false)
+      if (!incognitoMode) {
+        await loadChats(false)
+      }
+      const resUndoId = finishedTask?.result?.undo_id
+      if (resUndoId) setLastUndoId(String(resUndoId))
+      if (finishedTask?.agent === 'coder' || finishedTask?.result?.preview_url) {
+        setLivePreviewNonce((n) => n + 1)
+      }
       if (finishedTask?.reply) {
         const finalReplyText = String(finishedTask.reply)
+        if (incognitoMode) {
+          setIncognitoMessages((prev) => [...prev, { role: 'assistant', content: finalReplyText, time: Date.now() / 1000 }])
+        }
         setTypewriterTarget({ chatId: saved.chatId, content: finalReplyText, nonce: Date.now() })
         if (sourceOptions.fromVoiceMode) {
           setVoiceModeTurns((current) => [...current, { role: 'nova', content: finalReplyText, id: `nova-${Date.now()}` }])
@@ -1875,16 +2117,16 @@ const [task, setTask] = useState('')
         recognitionLocale,
         navigator.language || 'en-IN',
       )
-      setVoiceNotice('Checking this browser’s on-device speech recognition…')
-      const readiness = await ensureBrowserOnDeviceRecognition(SpeechRecognition, localeCandidates)
-      if (readiness.available) {
-        recognitionLocale = readiness.locale
-        useBrowserOnDevice = true
-        if (readiness.installedNow) setVoiceNotice(`${recognitionLocale} local speech model installed · starting microphone…`)
-        console.info('[NOVA STT] Compact mic provider: browser on-device', recognitionLocale)
-      } else {
-        console.info('[NOVA STT] Browser-local STT unavailable; trying the browser native recognizer before Voicebox:', readiness.reason || readiness.message)
-        setVoiceNotice('On-device speech recognition unavailable · trying browser speech recognition…')
+      if (typeof SpeechRecognition.available === 'function') {
+        const readiness = await ensureBrowserOnDeviceRecognition(SpeechRecognition, localeCandidates)
+        if (readiness.available) {
+          recognitionLocale = readiness.locale
+          useBrowserOnDevice = true
+          if (readiness.installedNow) setVoiceNotice(`${recognitionLocale} local speech model installed · starting microphone…`)
+          console.info('[NOVA STT] Compact mic provider: browser on-device', recognitionLocale)
+        } else {
+          console.info('[NOVA STT] Compact mic provider: browser native/online recognition')
+        }
       }
     }
 
@@ -1893,7 +2135,9 @@ const [task, setTask] = useState('')
       recognitionRef.current = recognition
       updateActiveVoiceInputMode(useBrowserOnDevice ? 'browser-local' : 'online')
       let liveTranscript = ''
-      recognition.processLocally = useBrowserOnDevice
+      if (useBrowserOnDevice) {
+        recognition.processLocally = true
+      }
       recognition.lang = recognitionLocale
       recognition.continuous = true
       recognition.interimResults = true
@@ -2014,7 +2258,7 @@ const [task, setTask] = useState('')
     }
   }, [])
 
-  const openVoiceMode = () => {
+  const openVoiceMode = (initialPrompt = '') => {
     voiceModeOpenRef.current = true
     // Browsers may block audio started only after the asynchronous STT/model
     // request. Create and resume the shared context now, in the user's click
@@ -2040,7 +2284,7 @@ const [task, setTask] = useState('')
     }
     voiceOrbLevelRef.current = -1
     setVoiceModeMicEnabled(true)
-    setVoiceModeTranscript('')
+    setVoiceModeTranscript(initialPrompt || '')
     setVoiceModeAssistantTranscript('')
     setVoiceModeTurns([])
     voiceAutoSubmitLockRef.current = false
@@ -2049,7 +2293,68 @@ const [task, setTask] = useState('')
     setVoiceModeCaptionError('')
     setVoiceRoomStatus('requesting')
     setVoiceModeOpen(true)
+    if (initialPrompt && initialPrompt.trim()) {
+      setTimeout(() => {
+        if (voiceModeOpenRef.current) {
+          void handleContinuousVoiceInput(initialPrompt.trim())
+        }
+      }, 500)
+    }
   }
+
+  const handleToggleWakeWord = (enabled) => {
+    setWakeWordEnabled(enabled)
+    wakeWordEnabledRef.current = enabled
+    localStorage.setItem('nova-wake-word-enabled', enabled ? 'true' : 'false')
+    if (!enabled) {
+      wakeWordListenerRef.current?.stop?.()
+      wakeWordListenerRef.current = null
+      setWakeWordStatus('idle')
+    }
+  }
+
+  useEffect(() => {
+    wakeWordEnabledRef.current = wakeWordEnabled
+    if (!wakeWordEnabled) {
+      if (wakeWordListenerRef.current) {
+        wakeWordListenerRef.current.stop()
+        wakeWordListenerRef.current = null
+      }
+      setWakeWordStatus('idle')
+      return undefined
+    }
+
+    if (voiceModeOpen) {
+      wakeWordListenerRef.current?.pause?.()
+      setWakeWordStatus('paused')
+      return undefined
+    }
+
+    if (!wakeWordListenerRef.current) {
+      const locale = getBrowserRecognitionLocale(conversationLanguage, navigator.language || 'en-US')
+      const listener = new WakeWordListener({
+        locale,
+        onWakeWord: (match) => {
+          console.info('[NOVA] Trigger word detected:', match.wakePhrase, 'remainder:', match.remainder)
+          openVoiceModeRef.current?.(match.remainder || '')
+        },
+        onStatusChange: (status) => {
+          setWakeWordStatus(status)
+        },
+        onError: (err) => {
+          console.debug('[NOVA WAKE WORD] Error:', err)
+        },
+      })
+      wakeWordListenerRef.current = listener
+      listener.start()
+    } else {
+      wakeWordListenerRef.current.resume()
+    }
+
+    return () => {
+      // Listener lifecycle is managed by wakeWordEnabled & voiceModeOpen state
+    }
+  }, [wakeWordEnabled, voiceModeOpen, conversationLanguage])
 
   const retryVoiceCapture = () => {
     setVoiceModeCaptionError('')
@@ -2151,7 +2456,7 @@ const [task, setTask] = useState('')
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const handleVoiceEscape = (event) => {
-      if (event.key === 'Escape') closeVoiceMode()
+      if (event.key === 'Escape') closeVoiceModeRef.current?.()
     }
     window.addEventListener('keydown', handleVoiceEscape)
 
@@ -2231,7 +2536,7 @@ const [task, setTask] = useState('')
 
       let locale = getBrowserRecognitionLocale(conversationLanguage, navigator.language || 'en-IN')
       let useBrowserOnDevice = false
-      if (voiceRecognitionMode === 'auto') {
+      if (voiceRecognitionMode === 'auto' && typeof SpeechRecognition.available === 'function') {
         const localeCandidates = getBrowserOnDeviceRecognitionLocales(
           locale,
           navigator.language || 'en-IN',
@@ -2244,13 +2549,13 @@ const [task, setTask] = useState('')
           if (readiness.installedNow) setVoiceModeCaptionError(`Local speech model installed for ${locale}.`)
           console.info('[NOVA STT] Voice Mode provider: browser on-device', locale)
         } else {
-          console.info('[NOVA STT] Browser-local STT unavailable; trying native browser recognition before Voicebox:', readiness.reason || readiness.message)
-          setVoiceModeCaptionError('On-device browser recognition is unavailable. Trying the browser speech service; Voicebox is the fallback.')
+          console.info('[NOVA STT] Voice Mode provider: browser native/online recognition')
         }
       }
 
       if (voiceRecognitionMode !== 'auto' && voiceRecognitionMode !== 'online') return
 
+      let retriedFallbackLocale = false
       const startRecognition = () => {
         if (disposed || !shouldRestartRecognition || !voiceModeMicEnabledRef.current || voiceModeRecognitionRef.current) return
         try {
@@ -2260,7 +2565,9 @@ const [task, setTask] = useState('')
           recognition.continuous = true
           recognition.interimResults = true
           recognition.maxAlternatives = 1
-          recognition.processLocally = useBrowserOnDevice
+          if (useBrowserOnDevice) {
+            recognition.processLocally = true
+          }
 
           recognition.onstart = () => {
             if (disposed) return
@@ -2300,6 +2607,14 @@ const [task, setTask] = useState('')
 
           recognition.onerror = (event) => {
             if (disposed || event.error === 'aborted' || event.error === 'no-speech') return
+            if (event.error === 'language-not-supported' && !retriedFallbackLocale && locale !== 'en-US') {
+              retriedFallbackLocale = true
+              locale = 'en-US'
+              useBrowserOnDevice = false
+              voiceModeRecognitionRef.current = null
+              restartTimer = window.setTimeout(startRecognition, 120)
+              return
+            }
             shouldRestartRecognition = false
             voiceModeBrowserRecognitionActiveRef.current = false
             const messages = {
@@ -2336,10 +2651,14 @@ const [task, setTask] = useState('')
     }
 
     const flushBrowserUtterance = async (wavBlob) => {
-      // VAD fires after its end-of-speech silence window. Give the browser a short
-      // grace period to deliver its final result before using Voicebox fallback.
-      await new Promise((resolve) => window.setTimeout(resolve, 180))
+      // Give browser SpeechRecognition enough time after VAD silence to emit its final result
+      // before falling back to local Voicebox.
+      await new Promise((resolve) => window.setTimeout(resolve, 520))
       if (disposed || !voiceModeOpenRef.current) return
+      if (!voiceModeBrowserFinalTranscriptRef.current && voiceModeBrowserInterimTranscriptRef.current) {
+        await new Promise((resolve) => window.setTimeout(resolve, 260))
+        if (disposed || !voiceModeOpenRef.current) return
+      }
       const browserText = [
         voiceModeBrowserFinalTranscriptRef.current,
         voiceModeBrowserInterimTranscriptRef.current,
@@ -2348,12 +2667,12 @@ const [task, setTask] = useState('')
       voiceModeBrowserInterimTranscriptRef.current = ''
       if (browserText) {
         console.info('[NOVA STT] Voice Mode provider: browser recognition', voiceRecognitionMode === 'auto' ? '(on-device)' : '(online)')
-        await handleContinuousBrowserTranscript(browserText)
+        await continuousHandlersRef.current.onBrowser?.(browserText)
       } else {
         // Browser recognition was technically available but did not return a
         // transcript for this phrase. Voicebox processes the captured audio.
         console.info('[NOVA STT] Voice Mode provider fallback: Voicebox Whisper')
-        await handleContinuousVoiceUtterance(wavBlob)
+        await continuousHandlersRef.current.onUtterance?.(wavBlob)
       }
     }
 
@@ -2386,7 +2705,7 @@ const [task, setTask] = useState('')
             if (voiceModeBrowserRecognitionActiveRef.current) {
               await flushBrowserUtterance(wavBlob)
             } else {
-              await handleContinuousVoiceUtterance(wavBlob)
+              await continuousHandlersRef.current.onUtterance?.(wavBlob)
             }
           },
           onError: (error) => {
@@ -2544,9 +2863,10 @@ const [task, setTask] = useState('')
     let disposed = false
     const checkBackend = async () => {
       try {
-        const [statusResponse, capabilitiesResponse] = await Promise.all([
+        const [statusResponse, capabilitiesResponse, healthResponse] = await Promise.all([
           fetch('http://127.0.0.1:8000/api/status'),
           fetch('http://127.0.0.1:8000/api/capabilities'),
+          fetch('http://127.0.0.1:8000/api/health').catch(() => null),
         ])
         if (!statusResponse.ok) throw new Error('Backend unavailable')
         const statusData = await statusResponse.json()
@@ -2554,9 +2874,17 @@ const [task, setTask] = useState('')
         if (capabilitiesResponse.ok) {
           capabilitiesData = await capabilitiesResponse.json()
         }
+        let healthData = null
+        if (healthResponse && healthResponse.ok) {
+          healthData = await healthResponse.json().catch(() => null)
+        }
         if (!disposed) {
           setBackendOnline(true)
-          setSystemSnapshot({ status: statusData, ...(capabilitiesData || {}) })
+          setSystemSnapshot({ status: statusData, health: healthData, ...(capabilitiesData || {}) })
+          if (healthData?.voicebox_reachable && !voiceboxCheckedRef.current) {
+            voiceboxCheckedRef.current = true
+            void loadVoiceProfiles()
+          }
         }
       } catch {
         if (!disposed) setBackendOnline(false)
@@ -2569,13 +2897,251 @@ const [task, setTask] = useState('')
       disposed = true
       window.clearInterval(timer)
     }
+  }, [loadVoiceProfiles])
+
+  // Keep latest voice & speech handlers fresh for effects without re-subscribing
+  useEffect(() => {
+    toggleVoiceInputRef.current = toggleVoiceInput
+    stopReadAloudRef.current = stopReadAloud
+    openVoiceModeRef.current = openVoiceMode
+    closeVoiceModeRef.current = closeVoiceMode
+    continuousHandlersRef.current = {
+      onBrowser: handleContinuousBrowserTranscript,
+      onUtterance: handleContinuousVoiceUtterance,
+    }
+  })
+
+  // Global Hotkeys: Ctrl+K (or Alt+Shift+Space) -> Quick Command Palette, Alt+V -> Voice Dictation, Escape -> dismiss menu
+  useEffect(() => {
+    const onGlobalKey = (event) => {
+      const modK = (event.ctrlKey || event.metaKey) && !event.altKey && (event.key === 'k' || event.key === 'K')
+      const altShiftSpace = event.altKey && event.shiftKey && event.code === 'Space'
+      if (modK || altShiftSpace) {
+        event.preventDefault()
+        setPaletteOpen((v) => !v)
+      } else if (event.altKey && (event.key === 'v' || event.key === 'V')) {
+        event.preventDefault()
+        toggleVoiceInputRef.current?.()
+      } else if (event.key === 'Escape') {
+        setChatContextMenu(null)
+      }
+    }
+    const onDismissMenu = () => setChatContextMenu(null)
+    window.addEventListener('keydown', onGlobalKey)
+    window.addEventListener('click', onDismissMenu)
+    window.addEventListener('scroll', onDismissMenu, true)
+    return () => {
+      window.removeEventListener('keydown', onGlobalKey)
+      window.removeEventListener('click', onDismissMenu)
+      window.removeEventListener('scroll', onDismissMenu, true)
+    }
   }, [])
+
+  // Poll Proactive Notifications (fired reminders, watcher price/release changes)
+  useEffect(() => {
+    let disposed = false
+    const pollNotifications = async () => {
+      try {
+        const res = await fetch('http://127.0.0.1:8000/api/notifications/pending')
+        if (!res.ok) return
+        const data = await res.json()
+        const notes = Array.isArray(data.notifications) ? data.notifications : []
+        if (!disposed && notes.length > 0) {
+          const stamped = notes.map((n, i) => ({ ...n, _uid: `${Date.now()}-${i}` }))
+          setProactiveToasts((prev) => [...prev, ...stamped].slice(-4))
+          // Auto-dismiss alerts cleanly after 7s so they don't obstruct Hub actions
+          stamped.forEach((item) => {
+            window.setTimeout(() => {
+              setProactiveToasts((prev) => prev.filter((x) => x._uid !== item._uid))
+            }, 7000)
+          })
+        }
+      } catch {
+        // ignore offline
+      }
+    }
+    const iv = window.setInterval(pollNotifications, 6000)
+    return () => {
+      disposed = true
+      window.clearInterval(iv)
+    }
+  }, [])
+
+  // Focus Mode Countdown Timer
+  useEffect(() => {
+    if (!focusEndsAt) {
+      setFocusRemainingSec(0)
+      return undefined
+    }
+    const tick = () => {
+      const rem = Math.max(0, Math.round((focusEndsAt - Date.now()) / 1000))
+      setFocusRemainingSec(rem)
+      if (rem === 0) {
+        setFocusEndsAt(0)
+        setProactiveToasts((prev) => [...prev, { title: 'Focus Session Complete', message: 'Nice work! Take a short break.', _uid: `focus-${Date.now()}` }].slice(-4))
+      }
+    }
+    tick()
+    const iv = window.setInterval(tick, 1000)
+    return () => window.clearInterval(iv)
+  }, [focusEndsAt])
+
+  // Procedural Web Audio Ambient Focus Soundscape (Rain / Brown Noise, ~5MB RAM, zero external audio)
+  useEffect(() => {
+    const closeCtx = () => {
+      if (ambientAudioCtxRef.current) {
+        try { ambientAudioCtxRef.current.close() } catch { /* ignore */ }
+        ambientAudioCtxRef.current = null
+      }
+    }
+    if (!ambientKind) {
+      closeCtx()
+      return undefined
+    }
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext
+      if (!AudioCtx) return undefined
+      const ctx = new AudioCtx()
+      ambientAudioCtxRef.current = ctx
+      const bufferSize = ctx.sampleRate * 2
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate)
+      const data = buffer.getChannelData(0)
+      let lastOut = 0
+      for (let i = 0; i < bufferSize; i += 1) {
+        const white = Math.random() * 2 - 1
+        if (ambientKind === 'brown') {
+          data[i] = (lastOut + 0.02 * white) / 1.02
+          lastOut = data[i]
+          data[i] *= 2.4
+        } else {
+          data[i] = white * 0.25
+        }
+      }
+      const noise = ctx.createBufferSource()
+      noise.buffer = buffer
+      noise.loop = true
+      const filter = ctx.createBiquadFilter()
+      filter.type = ambientKind === 'rain' ? 'bandpass' : 'lowpass'
+      filter.frequency.value = ambientKind === 'rain' ? 950 : 320
+      const gain = ctx.createGain()
+      gain.gain.value = 0.09
+      noise.connect(filter)
+      filter.connect(gain)
+      gain.connect(ctx.destination)
+      noise.start()
+    } catch {
+      // Audio blocked
+    }
+    return closeCtx
+  }, [ambientKind])
+
+  const startFocusTimer = async (mins = 25) => {
+    setFocusEndsAt(Date.now() + mins * 60 * 1000)
+    try {
+      await fetch('http://127.0.0.1:8000/api/system/action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'dnd_toggle' }),
+      })
+    } catch { /* ignore */ }
+  }
+
+  const handleUndoLast = async () => {
+    try {
+      const res = await fetch('http://127.0.0.1:8000/api/actions/undo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action_id: lastUndoId || undefined }),
+      })
+      const data = await res.json()
+      setProactiveToasts((prev) => [...prev, { title: 'Action Undo', message: data.message || data.error || 'Reverted', _uid: `undo-${Date.now()}` }].slice(-4))
+      if (data.ok) setLastUndoId('')
+    } catch { /* ignore */ }
+  }
+
+  const handleFileAttachment = async (event) => {
+    const file = event.target?.files?.[0]
+    if (!file) return
+    try {
+      const reader = new FileReader()
+      reader.onload = async () => {
+        const b64 = String(reader.result || '').split(',')[1] || ''
+        const res = await fetch('http://127.0.0.1:8000/api/files/extract', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ filename: file.name, content_base64: b64 }),
+        })
+        const data = await res.json()
+        if (data.ok && data.text) {
+          setAttachedDoc({ filename: file.name, text: data.text })
+        }
+      }
+      reader.readAsDataURL(file)
+    } catch { /* ignore */ }
+    event.target.value = ''
+  }
+
+  if (compactViewActive) {
+    return (
+      <Suspense fallback={null}>
+        <DesktopChatView
+        conversationMessages={activeChatMessages}
+        activeChatId={activeChatId}
+        chatHistory={chats}
+        onSelectChat={(id) => {
+          setActiveChatId(id)
+          setActiveSection('chats')
+        }}
+        onNewChat={createNewChat}
+        onDeleteChat={deleteChat}
+        running={running}
+        taskStatus={running ? (activityAgent ? 'executing' : 'thinking') : 'idle'}
+        taskEvents={activityMessage ? [activityMessage] : []}
+        activeMode={agentMode}
+        onModeChange={(newMode) => {
+          setAgentMode(newMode)
+          localStorage.setItem('nova-agent-mode', newMode)
+        }}
+        selectedAccent={selectedAccent}
+        accentTheme={accentTheme}
+        darkMode={darkMode}
+        isDesktopApp={isDesktopApp}
+        desktopConfig={desktopConfig}
+        onUpdateDesktopConfig={updateDesktopConfig}
+        onToggleTheme={() => {
+          setThemeMode((current) => (current === 'dark' ? 'light' : 'dark'))
+        }}
+        onSubmitTask={(text) => runTask(text)}
+        onStopTask={() => {
+          const taskId = activeTaskIdRef.current
+          if (taskId) {
+            fetch('http://127.0.0.1:8000/api/stop', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ task_id: taskId }),
+            }).catch(() => {})
+          }
+        }}
+        pendingApproval={pendingApproval}
+        onRespondApproval={respondToApproval}
+        onOpenFullWorkspace={() => {
+          if (window.pywebview?.api?.open_full_app) {
+            window.pywebview.api.open_full_app()
+          } else {
+            setCompactViewActive(false)
+          }
+        }}
+        />
+      </Suspense>
+    )
+  }
 
   return (
 <div
-  className={`app ${darkMode ? 'dark-mode' : ''}`}
+  className={`app ${darkMode ? 'dark-mode' : ''} ${isDesktopApp ? 'is-desktop-app' : ''}`}
   data-chat-ui-version="1.9"
   data-accent-theme={accentTheme}
+  data-live-preview-gap={livePreviewGap || undefined}
       style={{
         '--sidebar-width': `${sidebarCollapsed ? 72 : sidebarWidth}px`,
         '--nova-accent-primary': selectedAccent.primary,
@@ -2588,6 +3154,7 @@ const [task, setTask] = useState('')
         '--nova-sidebar-curve-front': selectedAccent.curveFront,
       }}
     >
+      {isDesktopApp && <DesktopTitleBar title="NOVA" />}
 
       {/* ================= SIDEBAR ================= */}
 
@@ -2613,6 +3180,25 @@ const [task, setTask] = useState('')
             <div className="nova-logo"><span></span></div>
             <span className="nova-text">N O V A</span>
           </div>
+          <button
+            type="button"
+            className="nova-switch-desktop-btn"
+            onClick={() => setCompactViewActive(true)}
+            title="Switch to Compact View"
+            style={{
+              background: 'rgba(255,255,255,0.08)',
+              border: '1px solid rgba(255,255,255,0.15)',
+              borderRadius: 6,
+              color: 'inherit',
+              padding: '2px 6px',
+              fontSize: 10,
+              fontWeight: 600,
+              cursor: 'pointer',
+              marginLeft: 'auto'
+            }}
+          >
+            🖥️ Compact
+          </button>
         </div>
 
         <div className="sidebar-primary">
@@ -2635,6 +3221,24 @@ const [task, setTask] = useState('')
             <GlowingEffect proximity={82} spread={78} borderWidth={1.2} halo={false} />
             <span className="nav-icon">{activeSection === 'chat' ? <NewChatIcon /> : <HomeIcon />}</span>
             <span className="nav-label">{activeSection === 'chat' ? 'New Chat' : 'Home'}</span>
+          </button>
+
+          <button
+            type="button"
+            className={`nav-item nova-glow-host ${activeSection === 'hub' ? 'active' : ''}`}
+            onClick={() => setActiveSection('hub')}
+            aria-label="Assistant Hub"
+          >
+            <GlowingEffect proximity={82} spread={78} borderWidth={1.2} halo={false} />
+            <span className="nav-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                <rect x="14" y="14" width="7" height="7" rx="1.5" />
+              </svg>
+            </span>
+            <span className="nav-label">Assistant Hub</span>
           </button>
         </div>
 
@@ -2668,7 +3272,15 @@ const [task, setTask] = useState('')
             {visibleChats.length === 0 ? (
               <div className="sidebar-chat-empty nav-label">{normalizedChatSearch ? 'No matching conversations.' : 'Your conversations will appear here.'}</div>
             ) : visibleChats.map((chat) => (
-              <div className={`sidebar-chat-item ${activeChatId === chat.id ? 'active' : ''}`} key={chat.id}>
+              <div
+                className={`sidebar-chat-item ${activeChatId === chat.id ? 'active' : ''}`}
+                key={chat.id}
+                onContextMenu={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  setChatContextMenu({ x: e.clientX, y: e.clientY, chat })
+                }}
+              >
                 <button type="button" className="sidebar-chat-select" onClick={() => openChat(chat.id)}>
                   <span className="sidebar-chat-title">{chat.title || 'Chat'}</span>
                   <span className="sidebar-chat-title-compact">{getChatInitials(chat.title || 'Chat')}</span>
@@ -2784,9 +3396,22 @@ const [task, setTask] = useState('')
           </p>
 
           {/* Command bar */}
+          {attachedDoc && (
+            <div className="nova-attached-file-pill">
+              <span>📎 {attachedDoc.filename}</span>
+              <button type="button" onClick={() => setAttachedDoc(null)} aria-label="Remove attached file">×</button>
+            </div>
+          )}
           <div
             className={`task-box ${listening || localTranscribing ? 'voice-active' : ''}`}
           >
+            <input
+              ref={fileUploadInputRef}
+              type="file"
+              accept=".pdf,.docx,.txt,.md,.csv,.json,.py,.js,.jsx,.html,.css"
+              style={{ display: 'none' }}
+              onChange={handleFileAttachment}
+            />
             {(running || taskStarting) && <CapybaraLoader />}
             {listening ? (
               <div className="voice-capture">
@@ -2807,6 +3432,15 @@ const [task, setTask] = useState('')
               <div className="voice-transcribing"><span className="voice-transcribing-spinner" /> Transcribing your voice…</div>
             ) : (
               <>
+                <button
+                  type="button"
+                  className="nova-attach-btn"
+                  title="Attach PDF, DOCX, CSV, or code file for Q&A"
+                  aria-label="Attach local document"
+                  onClick={() => fileUploadInputRef.current?.click()}
+                >
+                  +
+                </button>
                 <input
                   value={task}
                   onChange={(e) => updateTaskDraft(e.target.value)}
@@ -2819,6 +3453,12 @@ const [task, setTask] = useState('')
                   placeholder="Ask me to do anything..."
                 />
                 <ModelSelector currentMode={agentMode} onSelectMode={handleModeChange} dropUp />
+                {wakeWordEnabled && wakeWordStatus === 'listening' && (
+                  <span className="wake-word-badge" title="Hands-free trigger active: say 'Hey NOVA' to launch Voice Mode">
+                    <span className="wake-word-pulse" />
+                    <span>&ldquo;Hey NOVA&rdquo;</span>
+                  </span>
+                )}
                 <button
                   className="microphone"
                   aria-label="Start voice input"
@@ -2900,7 +3540,58 @@ const [task, setTask] = useState('')
         ) : activeSection === 'chat' ? (
           <section className="section-page chat-page">
             <div className="chat-conversation-panel chat-conversation-focused chat-workspace">
-              {(activeChat || taskStarting || running) ? (
+              <div className="nova-chat-top-cta-bar">
+                {focusRemainingSec > 0 && (
+                  <span className="nova-topbar-pill is-focus" title="Focus Timer running with Do Not Disturb">
+                    ⏱️ {Math.floor(focusRemainingSec / 60)}:{String(focusRemainingSec % 60).padStart(2, '0')}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className={`nova-topbar-pill ${incognitoMode ? 'is-active' : ''}`}
+                  onClick={() => setIncognitoMode((v) => !v)}
+                  title="Incognito mode: nothing saved to SQLite memory or chat history"
+                >
+                  {incognitoMode ? '🕶️ Incognito ON' : 'Incognito'}
+                </button>
+                <button
+                  type="button"
+                  className="nova-topbar-pill"
+                  onClick={() => setPaletteOpen(true)}
+                  title="Quick Command & Power Tools (Ctrl+K)"
+                >
+                  ⌘ Tools (Ctrl+K)
+                </button>
+                {lastUndoId && (
+                  <button
+                    type="button"
+                    className="nova-topbar-pill is-undo"
+                    onClick={handleUndoLast}
+                    title="Undo last reversible action"
+                  >
+                    ↩ Undo
+                  </button>
+                )}
+                {(agentMode === 'coder' || activityAgent.toLowerCase().includes('coder') || coderPlanState.filesTouched.length > 0 || livePreviewNonce > 0 || activeChatMessages.some((m) => m.role !== 'user' && /```(?:html|htm|svg)\n/i.test(String(m.content || '')))) && (
+                  <button
+                    type="button"
+                    className="nova-live-preview-cta"
+                    onClick={() => {
+                      setPreviewHtmlOverride('')
+                      setLivePreviewOpen((v) => !v)
+                    }}
+                    title="Open Live HTML/UI Preview Sandbox"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                      <rect x="2" y="3" width="20" height="14" rx="2" />
+                      <line x1="8" y1="21" x2="16" y2="21" />
+                      <line x1="12" y1="17" x2="12" y2="21" />
+                    </svg>
+                    <span>{livePreviewOpen ? 'Hide Live Preview' : 'Live Preview'}</span>
+                  </button>
+                )}
+              </div>
+              {(activeChat || incognitoMode || taskStarting || running) ? (
                 <div className="conversation-messages" ref={conversationMessagesRef}>
                   {activeChatMessages.map((message, index) => {
                     const messageKey = `${message.time || 'message'}-${index}`
@@ -2908,12 +3599,19 @@ const [task, setTask] = useState('')
                     const isSpeaking = speakingMessageKey === messageKey
                     const isGeneratingSpeech = speechBusyMessageKey === messageKey
                     const isTypewriterTarget = Boolean(typewriterTarget && typewriterTarget.chatId === activeChatId && index === latestAssistantMessageIndex && String(message.content || '') === typewriterTarget.content)
+                    const renderRich = (txt) => renderMessageContent(txt, {
+                      dark: darkMode,
+                      onOpenPreview: (htmlCode) => {
+                        setPreviewHtmlOverride(htmlCode)
+                        setLivePreviewOpen(true)
+                      },
+                    })
                     return (
                       <div
                         className={`conversation-message ${message.role === 'user' ? 'user' : 'nova'}`}
                         key={messageKey}
                       >
-                        <p style={{ whiteSpace: 'pre-wrap' }}>
+                        <div className="nova-message-body" style={{ whiteSpace: 'pre-wrap' }}>
                           {isTypewriterTarget ? (
                             <ResponseStream
                               key={typewriterTarget.nonce}
@@ -2921,10 +3619,10 @@ const [task, setTask] = useState('')
                               mode="typewriter"
                               speed={20}
                               as="span"
-                              renderText={renderMessageContent}
+                              renderText={renderRich}
                             />
-                          ) : renderMessageContent(message.content)}
-                        </p>
+                          ) : renderRich(message.content)}
+                        </div>
                         {isAssistant && (
                           <div className="nova-response-actions" role="group" aria-label="Response actions">
                             <button
@@ -2951,6 +3649,65 @@ const [task, setTask] = useState('')
                       </div>
                     )
                   })}
+                  {coderPlanState.steps.length > 0 && (!coderPlanState.chatId || coderPlanState.chatId === activeChatId) && (
+                    <div className={`nova-coder-plan-card ${running ? 'is-running' : 'is-complete'}`}>
+                      <div className="nova-coder-plan-header">
+                        <button
+                          type="button"
+                          className="nova-coder-plan-toggle"
+                          onClick={() => setCoderPlanState((prev) => ({ ...prev, expanded: !prev.expanded }))}
+                          aria-expanded={coderPlanState.expanded}
+                        >
+                          <span className={`nova-coder-plan-dot ${running ? 'pulsing' : 'done'}`} />
+                          <div className="nova-coder-plan-title-group">
+                            <strong>
+                              {running
+                                ? (coderPlanState.activeAction || 'Coder Agent is building…')
+                                : `Coder Plan Completed (${coderPlanState.steps.filter((s) => s.status === 'done').length}/${coderPlanState.steps.length} steps)`}
+                            </strong>
+                            <span>DeepSeek-Hardness · {coderPlanState.filesTouched.length ? `${coderPlanState.filesTouched.length} files` : 'Workspace tools'}</span>
+                          </div>
+                          <span className="nova-coder-plan-chevron">{coderPlanState.expanded ? '▾' : '▸'}</span>
+                        </button>
+                        {coderPlanState.logs.length > 0 && (
+                          <button
+                            type="button"
+                            className="nova-coder-logs-pill"
+                            onClick={() => setCoderPlanState((prev) => ({ ...prev, showLogs: !prev.showLogs }))}
+                          >
+                            {coderPlanState.showLogs ? 'Hide activity' : `Activity (${coderPlanState.logs.length})`}
+                          </button>
+                        )}
+                      </div>
+
+                      {coderPlanState.expanded && (
+                        <div className="nova-coder-plan-steps">
+                          {coderPlanState.steps.map((step, idx) => (
+                            <div key={step.id || idx} className={`nova-coder-step is-${step.status || 'pending'}`}>
+                              <span className="nova-coder-step-icon" aria-hidden="true">
+                                {step.status === 'done' ? '✓' : step.status === 'in_progress' ? '●' : step.status === 'failed' ? '!' : '○'}
+                              </span>
+                              <div className="nova-coder-step-copy">
+                                <strong>{step.title}</strong>
+                                {step.detail && <small>{step.detail}</small>}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {coderPlanState.showLogs && coderPlanState.logs.length > 0 && (
+                        <div className="nova-coder-logs-panel">
+                          {coderPlanState.logs.map((entry, idx) => (
+                            <div key={idx} className="nova-coder-log-line">
+                              <span className="nova-coder-log-bullet">›</span>
+                              <span>{entry}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                   {(taskStarting || running || pendingApproval) && (
                     <div className="nova-thinking-inline" role="status" aria-live="polite">
                       <span className="nova-thinking-indicator" aria-hidden="true"><i /><i /><i /></span>
@@ -2996,6 +3753,15 @@ const [task, setTask] = useState('')
                   <div className="voice-transcribing"><span className="voice-transcribing-spinner" /> Transcribing your voice…</div>
                 ) : (
                   <>
+                    <button
+                      type="button"
+                      className="nova-attach-btn"
+                      title="Attach PDF, DOCX, CSV, or code file for Q&A"
+                      aria-label="Attach local document"
+                      onClick={() => fileUploadInputRef.current?.click()}
+                    >
+                      +
+                    </button>
                     <input
                       value={task}
                       onChange={(e) => updateTaskDraft(e.target.value)}
@@ -3008,6 +3774,12 @@ const [task, setTask] = useState('')
                       placeholder={activeChat ? 'Continue this conversation...' : 'Start a new conversation...'}
                     />
                     <ModelSelector currentMode={agentMode} onSelectMode={handleModeChange} dropUp />
+                    {wakeWordEnabled && wakeWordStatus === 'listening' && (
+                      <span className="wake-word-badge" title="Hands-free trigger active: say 'Hey NOVA' to launch Voice Mode">
+                        <span className="wake-word-pulse" />
+                        <span>&ldquo;Hey NOVA&rdquo;</span>
+                      </span>
+                    )}
                     <button
                       className="microphone"
                       aria-label="Start voice input"
@@ -3058,19 +3830,52 @@ const [task, setTask] = useState('')
 
             </div>
           </section>
+        ) : activeSection === 'hub' ? (
+          <section className="section-page nova-hub-section-page">
+            <Suspense fallback={<div style={{ padding: '40px', opacity: 0.7 }}>Loading Assistant Hub…</div>}>
+              <AssistantHub
+                initialTab={hubInitialTab}
+                ambientKind={ambientKind}
+                onToggleAmbient={setAmbientKind}
+                onAskNova={(promptText) => {
+                  setActiveSection('home')
+                  runTask(promptText)
+                }}
+              />
+            </Suspense>
+          </section>
         ) : (
           <section className="section-page settings-page">
             <p className="eyebrow">NOVA PREFERENCES</p>
             <h1>Settings.</h1>
 
             <div className="settings-tabs" role="tablist" aria-label="Settings sections">
-              <button type="button" role="tab" aria-selected={settingsTab === 'display'} className={settingsTab === 'display' ? 'active' : ''} onClick={() => setSettingsTab('display')}>General</button>
+              <button type="button" role="tab" aria-selected={settingsTab === 'hub'} className={settingsTab === 'hub' ? 'active' : ''} onClick={() => setSettingsTab('hub')}>Assistant Hub</button>
+              <button type="button" role="tab" aria-selected={settingsTab === 'display'} className={settingsTab === 'display' ? 'active' : ''} onClick={() => setSettingsTab('display')}>General & Themes</button>
               <button type="button" role="tab" aria-selected={settingsTab === 'models'} className={settingsTab === 'models' ? 'active' : ''} onClick={() => setSettingsTab('models')}>Models & AI</button>
               <button type="button" role="tab" aria-selected={settingsTab === 'speech'} className={settingsTab === 'speech' ? 'active' : ''} onClick={() => setSettingsTab('speech')}>Voice & Speech</button>
+              <button type="button" role="tab" aria-selected={settingsTab === 'companion'} className={settingsTab === 'companion' ? 'active' : ''} onClick={() => setSettingsTab('companion')}>Floating Companion</button>
               <button type="button" role="tab" aria-selected={settingsTab === 'advanced'} className={settingsTab === 'advanced' ? 'active' : ''} onClick={() => setSettingsTab('advanced')}>Advanced</button>
             </div>
 
             <div className="settings-panel settings-tab-panel">
+              {settingsTab === 'hub' && (
+                <div className="settings-tab-content" role="tabpanel">
+                  <Suspense fallback={<div style={{ padding: '40px', opacity: 0.7 }}>Loading Assistant Hub…</div>}>
+                    <AssistantHub
+                      embedded
+                      initialTab={hubInitialTab}
+                      ambientKind={ambientKind}
+                      onToggleAmbient={setAmbientKind}
+                      onAskNova={(promptText) => {
+                        setActiveSection('home')
+                        runTask(promptText)
+                      }}
+                    />
+                  </Suspense>
+                </div>
+              )}
+
               {settingsTab === 'display' && (
                 <div className="settings-tab-content" role="tabpanel">
                   <section className="settings-card settings-language-card">
@@ -3291,6 +4096,62 @@ const [task, setTask] = useState('')
                           </div>
                         </div>
                       </div>
+
+                      <div
+                        className={`special-revamp-card ${accentTheme === 'solar' ? 'is-active' : ''}`}
+                        style={{ marginTop: '14px' }}
+                        onClick={() => setAccentTheme('solar')}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault()
+                            setAccentTheme('solar')
+                          }
+                        }}
+                        aria-pressed={accentTheme === 'solar'}
+                      >
+                        <div className="special-revamp-content">
+                          <div className="special-revamp-top">
+                            <div className="special-revamp-badge-row">
+                              <span className="special-revamp-badge">Solar Accent Theme</span>
+                              {accentTheme === 'solar' && (
+                                <span className="special-revamp-active-pill">Active</span>
+                              )}
+                            </div>
+                            <div className="special-revamp-swatches">
+                              <span className="revamp-swatch" style={{ background: '#f59e0b' }} title="Solar Amber (#f59e0b)" />
+                              <span className="revamp-swatch" style={{ background: '#d97706' }} title="Deep Solar (#d97706)" />
+                              <span className="revamp-swatch" style={{ background: '#14110c' }} title="Obsidian Ember (#14110c)" />
+                            </div>
+                          </div>
+
+                          <div className="special-revamp-body">
+                            <div className="special-revamp-titles">
+                              <h3 className="special-revamp-title">NOVA Solar</h3>
+                              <span className="special-revamp-subtitle">Radiant Amber &amp; Obsidian Edition</span>
+                            </div>
+                            <p className="special-revamp-desc">
+                              Warm sunlit ivory in Light Mode and deep obsidian ember in Dark Mode, paired with radiant golden-amber highlights across the titlebar, prompt box, and floating companion.
+                            </p>
+                          </div>
+
+                          <div className="special-revamp-footer">
+                            <button
+                              type="button"
+                              className={`special-revamp-action-btn ${accentTheme === 'solar' ? 'active' : ''}`}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setAccentTheme('solar')
+                              }}
+                            >
+                              {accentTheme === 'solar'
+                                ? '✓ Solar Theme Active'
+                                : 'Switch to NOVA Solar'}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   </section>
                 </div>
@@ -3322,6 +4183,10 @@ const [task, setTask] = useState('')
                       <p>Choose how NOVA listens and reacts while Voice Mode is active. These preferences are saved on this device.</p>
                     </div>
                     <div className="settings-voice-behaviour-options">
+                      <label className="settings-voice-behaviour-option">
+                        <span><strong>Trigger word activation (&ldquo;Hey NOVA&rdquo;)</strong><small>Listen in the background for &ldquo;Hey NOVA&rdquo;, &ldquo;NOVA&rdquo;, or similar wake words to automatically launch Voice Mode hands-free.</small></span>
+                        <input type="checkbox" checked={wakeWordEnabled} onChange={(event) => handleToggleWakeWord(event.target.checked)} />
+                      </label>
                       <label className="settings-voice-behaviour-option">
                         <span><strong>Continuous conversation</strong><small>Automatically submit completed speech segments without requiring another click.</small></span>
                         <input type="checkbox" checked={voiceContinuousEnabled} onChange={(event) => setVoiceContinuousEnabled(event.target.checked)} />
@@ -3377,6 +4242,100 @@ const [task, setTask] = useState('')
                       <p>When enabled, NOVA speaks responses to voice-entered commands and uses your selected Voicebox profile. Text replies remain available when speech output is disabled.</p>
                     </div>
                     <button type="button" className={`settings-toggle ${speakVoiceCommandReplies ? 'on' : ''}`} onClick={() => setSpeakVoiceCommandReplies((value) => !value)} role="switch" aria-checked={speakVoiceCommandReplies} aria-label="Speak replies in Voice Mode"><span /></button>
+                  </section>
+                </div>
+              )}
+
+              {settingsTab === 'companion' && (
+                <div className="settings-tab-content" role="tabpanel">
+                  <section className="settings-card">
+                    <div className="settings-card-copy">
+                      <span className="settings-card-label">DESKTOP COMPANION</span>
+                      <h2>Floating Companion Character</h2>
+                      <p>Choose whether the floating desktop launcher displays the NOVA logo or an animated pet/robot.</p>
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                      {[
+                        { id: 'logo', label: 'NOVA Logo' },
+                        { id: 'capybara', label: 'Capybara Pet' },
+                        { id: 'fox', label: 'Shiba / Fox Pet' },
+                        { id: 'cat', label: 'Mochi Cat Pet' },
+                        { id: 'robot', label: 'NOVA Mini Bot' },
+                      ].map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className={`theme-auto-btn ${desktopConfig.avatar === item.id ? 'is-active' : ''}`}
+                          onClick={() => updateDesktopConfig({ avatar: item.id })}
+                        >
+                          {item.label}
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+
+                  <section className="settings-card">
+                    <div className="settings-card-copy">
+                      <span className="settings-card-label">COMPANION SIZE</span>
+                      <h2>Floating Icon Size</h2>
+                      <p>Adjust how big the floating companion appears on your Windows desktop.</p>
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                      {[
+                        { id: 'tiny', label: 'Tiny (42px)' },
+                        { id: 'small', label: 'Small (56px)' },
+                        { id: 'medium', label: 'Medium (72px)' },
+                        { id: 'large', label: 'Large (92px)' },
+                      ].map((sz) => (
+                        <button
+                          key={sz.id}
+                          type="button"
+                          className={`theme-auto-btn ${desktopConfig.size_preset === sz.id ? 'is-active' : ''}`}
+                          onClick={() => updateDesktopConfig({ size_preset: sz.id })}
+                        >
+                          {sz.label}
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+
+                  <section className="settings-card">
+                    <div className="settings-card-copy">
+                      <span className="settings-card-label">MINI ACCESS PANEL</span>
+                      <h2>Default Mini Panel Size</h2>
+                      <p>Choose how much screen space the left-click Mini Access Panel covers by default (also resizable from inside the panel).</p>
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                      {[
+                        { label: 'Compact (380×520)', w: 380, h: 520 },
+                        { label: 'Standard (440×640)', w: 440, h: 640 },
+                        { label: 'Expanded (540×740)', w: 540, h: 740 },
+                      ].map((preset) => (
+                        <button
+                          key={preset.label}
+                          type="button"
+                          className={`theme-auto-btn ${desktopConfig.mini_width === preset.w && desktopConfig.mini_height === preset.h ? 'is-active' : ''}`}
+                          onClick={() => updateDesktopConfig({ mini_width: preset.w, mini_height: preset.h })}
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+
+                  <section className="settings-card">
+                    <div className="settings-card-copy">
+                      <span className="settings-card-label">BEHAVIOUR</span>
+                      <h2>Always on Top</h2>
+                      <p>Keep the floating desktop companion visible above other windows. Theme & accent colours sync automatically.</p>
+                    </div>
+                    <button
+                      type="button"
+                      className={`theme-auto-btn ${desktopConfig.always_on_top ? 'is-active' : ''}`}
+                      onClick={() => updateDesktopConfig({ always_on_top: !desktopConfig.always_on_top })}
+                    >
+                      {desktopConfig.always_on_top ? 'Always on Top: Enabled' : 'Always on Top: Disabled'}
+                    </button>
                   </section>
                 </div>
               )}
@@ -3680,6 +4639,98 @@ const [task, setTask] = useState('')
           </section>
         </div>
       )}
+
+      {chatContextMenu && (
+        <div
+          className="nova-chat-context-menu"
+          style={{
+            left: `${Math.min(chatContextMenu.x, window.innerWidth - 205)}px`,
+            top: `${Math.min(chatContextMenu.y, window.innerHeight - 130)}px`,
+          }}
+          onClick={(e) => e.stopPropagation()}
+          role="menu"
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setExportChatTarget(chatContextMenu.chat)
+              setChatContextMenu(null)
+            }}
+          >
+            Export Chat (PDF / DOCX / PPTX)…
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              openChat(chatContextMenu.chat.id)
+              setChatContextMenu(null)
+            }}
+          >
+            Open Conversation
+          </button>
+          <button
+            type="button"
+            className="danger"
+            onClick={() => {
+              deleteChat(chatContextMenu.chat.id)
+              setChatContextMenu(null)
+            }}
+          >
+            Delete Chat
+          </button>
+        </div>
+      )}
+
+      {proactiveToasts.length > 0 && (
+        <div className="nova-proactive-toast-stack" aria-live="polite">
+          {proactiveToasts.map((toast) => (
+            <div key={toast._uid} className="nova-proactive-toast">
+              <div>
+                <strong>{toast.title || 'NOVA Alert'}</strong>
+                <small>{toast.message}</small>
+              </div>
+              <button
+                type="button"
+                aria-label="Dismiss alert"
+                onClick={() => setProactiveToasts((prev) => prev.filter((x) => x._uid !== toast._uid))}
+              >
+                ×
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <Suspense fallback={null}>
+        <LivePreviewSandbox
+          open={livePreviewOpen}
+          htmlContent={extractPreviewHtml(activeChatMessages, previewHtmlOverride)}
+          refreshNonce={livePreviewNonce}
+          onLayoutChange={setLivePreviewGap}
+          onClose={() => setLivePreviewOpen(false)}
+        />
+
+        <ExportChatModal
+          chat={exportChatTarget}
+          onClose={() => setExportChatTarget(null)}
+        />
+
+        <CommandPaletteModal
+          isOpen={paletteOpen}
+          onClose={() => setPaletteOpen(false)}
+          onRunPrompt={(txt) => void runTask(txt)}
+          onTriggerDictate={toggleVoiceInput}
+          onOpenHub={(tabName) => {
+            if (tabName) setHubInitialTab(tabName)
+            setActiveSection('hub')
+          }}
+          ambientKind={ambientKind}
+          onToggleAmbient={setAmbientKind}
+          onStartFocus={startFocusTimer}
+          onUndoLast={handleUndoLast}
+          onExportChat={(activeChat || chats[0]) ? () => setExportChatTarget(activeChat || chats[0]) : undefined}
+        />
+      </Suspense>
 
     </div>
   )

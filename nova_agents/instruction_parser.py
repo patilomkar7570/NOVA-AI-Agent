@@ -48,6 +48,7 @@ KNOWN_APPS: dict[str, list[str]] = {
     "zoom": ["zoom"],
     "teams": ["teams", "microsoft teams"],
     "firefox": ["firefox", "mozilla firefox"],
+    "vscode": ["vscode", "vs code", "visual studio code"],
 }
 
 

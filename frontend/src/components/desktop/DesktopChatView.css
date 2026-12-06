@@ -1,0 +1,965 @@
+/* ========================================================= */
+/* NOVA DESKTOP CHAT INTERFACE - LUXURY MONOCHROMATIC STYLING */
+/* Inspired by Apple, Linear, Raycast, and ChatGPT            */
+/* ========================================================= */
+
+.nova-desktop-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  box-sizing: border-box;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  overflow: hidden;
+  user-select: text;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* --- THEME DEFINITIONS --- */
+.nova-desktop-container.theme-dark {
+  background-color: #0c0d0e;
+  color: #f4f4f5;
+  --bg-subtle: #16181a;
+  --bg-card: #1c1e21;
+  --border-subtle: #272a2e;
+  --border-strong: #383d42;
+  --text-primary: #fafafa;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --shadow-elevation: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+.nova-desktop-container.theme-light {
+  background-color: #ffffff;
+  color: #18181b;
+  --bg-subtle: #f4f4f5;
+  --bg-card: #fafafa;
+  --border-subtle: #e4e4e7;
+  --border-strong: #d4d4d8;
+  --text-primary: #09090b;
+  --text-secondary: #71717a;
+  --text-muted: #a1a1aa;
+  --shadow-elevation: 0 16px 40px rgba(0, 0, 0, 0.08);
+}
+
+/* ========================================================= */
+/* 1. TOP HEADER                                             */
+/* ========================================================= */
+.nova-desktop-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  backdrop-filter: blur(12px);
+  z-index: 20;
+}
+
+.nova-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.nova-header-logo {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,0.2));
+}
+
+.nova-header-title-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nova-header-name {
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  color: var(--text-primary);
+}
+
+.nova-header-badge {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.nova-status-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+}
+
+.nova-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981; /* Green idle */
+}
+
+.nova-status-pill.is-running .nova-status-dot {
+  background: var(--accent-color);
+  animation: nova-pulse 1.2s infinite ease-in-out;
+}
+
+@keyframes nova-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(1.3); }
+}
+
+.nova-header-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+}
+
+/* Mode Pills */
+.nova-mode-pills {
+  display: flex;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.nova-mode-btn {
+  background: transparent;
+  border: 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 5px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.nova-mode-btn.is-active {
+  background: var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.nova-icon-btn {
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 6px 8px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.nova-icon-btn:hover,
+.nova-icon-btn.is-active {
+  background: var(--border-subtle);
+  color: var(--text-primary);
+}
+
+/* Open Full Workspace Button */
+.nova-open-workspace-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--text-primary);
+  color: var(--bg-subtle);
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 13px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  letter-spacing: 0.02em;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.nova-open-workspace-btn:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
+/* ========================================================= */
+/* 2. HISTORY DRAWER                                         */
+/* ========================================================= */
+.nova-history-drawer {
+  position: absolute;
+  top: 52px;
+  right: 0;
+  bottom: 0;
+  width: 280px;
+  background: var(--bg-card);
+  border-left: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-elevation);
+  display: flex;
+  flex-direction: column;
+  z-index: 30;
+  animation: nova-slide-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes nova-slide-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+.nova-history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.nova-new-chat-btn {
+  background: var(--border-subtle);
+  border: 0;
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.nova-history-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.nova-history-item {
+  padding: 10px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-bottom: 4px;
+  position: relative;
+  transition: background 0.15s;
+}
+
+.nova-history-item:hover {
+  background: var(--border-subtle);
+}
+
+.nova-history-item.is-selected {
+  background: var(--border-subtle);
+  border-left: 3px solid var(--accent-color);
+}
+
+.nova-history-title {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 20px;
+}
+
+.nova-history-date {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.nova-history-del-btn {
+  position: absolute;
+  right: 8px;
+  top: 10px;
+  background: transparent;
+  border: 0;
+  color: var(--text-muted);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.nova-history-del-btn:hover {
+  color: #ef4444;
+}
+
+.nova-history-empty {
+  padding: 24px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ========================================================= */
+/* 3. CONVERSATION FEED                                      */
+/* ========================================================= */
+.nova-desktop-feed {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+}
+
+.nova-desktop-empty {
+  margin: auto;
+  text-align: center;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.nova-empty-logo {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 16px;
+  filter: drop-shadow(0 4px 12px rgba(0,0,0,0.3));
+}
+
+.nova-empty-title {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0 0 8px;
+  color: var(--text-primary);
+}
+
+.nova-empty-subtitle {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  margin: 0 0 24px;
+}
+
+.nova-starter-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.nova-starter-card {
+  text-align: left;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 10px 14px;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.nova-starter-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.nova-message-stream {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 820px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.nova-message-row {
+  display: flex;
+  gap: 12px;
+  animation: nova-fade-in 0.25s ease;
+}
+
+@keyframes nova-fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.nova-message-row.is-user-row {
+  justify-content: flex-end;
+}
+
+.nova-message-row.is-assistant-row {
+  justify-content: flex-start;
+}
+
+.nova-msg-avatar {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nova-msg-avatar img {
+  width: 20px;
+  height: 20px;
+}
+
+.nova-msg-bubble {
+  max-width: 85%;
+  border-radius: 14px;
+  padding: 12px 16px;
+  font-size: 14px;
+  line-height: 1.6;
+  position: relative;
+}
+
+.nova-msg-bubble.is-user-bubble {
+  background: var(--text-primary);
+  color: var(--bg-subtle);
+  border-bottom-right-radius: 4px;
+}
+
+.nova-msg-bubble.is-assistant-bubble {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  border-bottom-left-radius: 4px;
+}
+
+.nova-user-text {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.nova-msg-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+.nova-action-copy-btn {
+  background: transparent;
+  border: 0;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: all 0.15s ease;
+}
+
+.nova-action-copy-btn:hover {
+  color: var(--text-primary);
+  background: var(--border-subtle);
+}
+
+/* ========================================================= */
+/* 4. MARKDOWN & CODE BLOCKS                                 */
+/* ========================================================= */
+.nova-markdown-body p {
+  margin: 0 0 10px;
+}
+
+.nova-markdown-body p:last-child {
+  margin-bottom: 0;
+}
+
+.nova-md-spacing {
+  height: 8px;
+}
+
+.nova-md-h2, .nova-md-h3, .nova-md-h4 {
+  margin: 14px 0 6px;
+  font-weight: 700;
+}
+
+.nova-md-h2 { font-size: 17px; }
+.nova-md-h3 { font-size: 15px; }
+.nova-md-h4 { font-size: 14px; }
+
+.nova-md-bullet, .nova-md-num-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 4px 0;
+}
+
+.nova-md-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent-color);
+  flex-shrink: 0;
+  margin-top: 7px;
+}
+
+.nova-md-num-badge {
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.nova-inline-code {
+  font-family: "Cascadia Code", Consolas, Monaco, monospace;
+  font-size: 12px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.nova-code-block-wrapper {
+  margin: 10px 0;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background: #000000;
+}
+
+.nova-code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  background: #141414;
+  border-bottom: 1px solid #222222;
+}
+
+.nova-code-lang {
+  font-size: 11px;
+  font-family: monospace;
+  color: #888888;
+  text-transform: uppercase;
+}
+
+.nova-code-copy-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: 0;
+  color: #888888;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: all 0.15s ease;
+}
+
+.nova-code-copy-btn:hover {
+  color: #ffffff;
+  background: #2a2a2a;
+}
+
+.nova-code-pre {
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  font-family: "Cascadia Code", Consolas, Monaco, monospace;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #e4e4e7;
+}
+
+/* ========================================================= */
+/* 5. LIVE TOOL EXECUTION & APPROVAL CARDS                   */
+/* ========================================================= */
+.nova-tool-activity-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--accent-color);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin: 6px 0;
+}
+
+.nova-tool-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.nova-tool-pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-color);
+  animation: nova-pulse 1s infinite ease-in-out;
+}
+
+.nova-tool-header-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+}
+
+.nova-tool-events-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nova-tool-event-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-primary);
+}
+
+.nova-tool-event-chevron {
+  color: var(--accent-color);
+  font-weight: 700;
+}
+
+/* Action Approval Card */
+.nova-approval-card {
+  background: var(--bg-card);
+  border: 1px solid #eab308; /* Warning border */
+  border-radius: 12px;
+  padding: 16px;
+  margin: 10px 0;
+}
+
+.nova-approval-badge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #eab308;
+  margin-bottom: 4px;
+}
+
+.nova-approval-title {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.nova-approval-desc {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin: 0 0 10px;
+}
+
+.nova-approval-action-box {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+}
+
+.nova-approval-action-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.nova-approval-action-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.nova-approval-btn-group {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.nova-approval-decline {
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 7px 14px;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nova-approval-accept {
+  background: var(--accent-color);
+  border: 0;
+  border-radius: 8px;
+  padding: 7px 14px;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ========================================================= */
+/* 6. BOTTOM PROMPT BAR                                      */
+/* ========================================================= */
+.nova-desktop-footer {
+  padding: 14px 20px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+}
+
+.nova-prompt-form {
+  max-width: 820px;
+  margin: 0 auto;
+}
+
+.nova-input-shell {
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  padding: 10px 14px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.nova-input-shell:focus-within {
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 2px rgba(166, 139, 100, 0.2);
+}
+
+.nova-prompt-textarea {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  outline: none;
+  resize: none;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--text-primary);
+  min-height: 24px;
+  max-height: 120px;
+}
+
+.nova-prompt-textarea::placeholder {
+  color: var(--text-muted);
+}
+
+.nova-input-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.nova-input-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.nova-send-btn {
+  background: var(--text-primary);
+  color: var(--bg-subtle);
+  border: 0;
+  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.nova-send-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.nova-send-btn:not(:disabled):hover {
+  transform: translateY(-1px);
+  opacity: 0.9;
+}
+
+.nova-stop-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #ef4444;
+  color: #ffffff;
+  border: 0;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nova-stop-square {
+  width: 7px;
+  height: 7px;
+  background: #ffffff;
+  border-radius: 1px;
+}
+
+
+/* ========================================================= */
+/* CINEMATIC UI ENHANCEMENTS (ameen-abdullah.dev inspired)   */
+/* ========================================================= */
+
+@keyframes novaDesktopBlurIn {
+  0% {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translateY(0);
+  }
+}
+
+@keyframes novaDesktopShimmer {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.nova-message-row,
+.nova-tool-activity-card,
+.nova-approval-card,
+.nova-history-drawer {
+  animation: novaDesktopBlurIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nova-starter-card {
+  transition: transform 240ms cubic-bezier(0.175, 0.885, 0.32, 1.275),
+              border-color 180ms ease,
+              background-color 180ms ease,
+              box-shadow 220ms ease;
+}
+
+.nova-starter-card:hover {
+  transform: translateY(-2px) scale(1.015);
+}
+
+/* Frosted Glass Status Pill above Footer */
+.nova-glass-status-pill {
+  position: relative;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(90vw, 380px);
+  margin: 0 auto 8px;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  background: rgba(24, 24, 28, 0.72);
+  color: #f4f4f5;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: saturate(140%) blur(14px);
+  -webkit-backdrop-filter: saturate(140%) blur(14px);
+  box-shadow: 0 10px 28px -8px rgba(0, 0, 0, 0.35);
+  font-size: 12px;
+  font-weight: 500;
+  z-index: 15;
+  animation: novaDesktopBlurIn 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nova-desktop-container.theme-light .nova-glass-status-pill {
+  background: rgba(255, 255, 255, 0.8);
+  color: #18181b;
+  border-color: rgba(0, 0, 0, 0.1);
+  box-shadow: 0 10px 28px -8px rgba(0, 0, 0, 0.12);
+}
+
+.nova-glass-status-pill::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    115deg,
+    rgba(166, 139, 100, 0.15),
+    rgba(224, 155, 230, 0.65),
+    rgba(112, 184, 255, 0.55),
+    rgba(166, 139, 100, 0.15)
+  );
+  background-size: 260% 260%;
+  animation: novaDesktopShimmer 3.5s ease infinite;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.nova-glass-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: #e09be6;
+  box-shadow: 0 0 10px rgba(224, 155, 230, 0.85);
+  flex-shrink: 0;
+  animation: novaToolPulse 1.4s ease-in-out infinite;
+}
+
+.nova-glass-status-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Progressive Masked Blur behind Footer */
+.nova-desktop-footer {
+  position: relative;
+}
+
+.nova-desktop-footer::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -28px;
+  bottom: 0;
+  z-index: -1;
+  pointer-events: none;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.85) 45%, #000 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.85) 45%, #000 100%);
+}
+
+/* Animated Thinking Border Glow on Input Shell */
+.nova-input-shell.is-running {
+  position: relative;
+  border-color: rgba(224, 155, 230, 0.45);
+  box-shadow: 0 0 24px -6px rgba(224, 155, 230, 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nova-message-row,
+  .nova-tool-activity-card,
+  .nova-approval-card,
+  .nova-history-drawer,
+  .nova-glass-status-pill,
+  .nova-glass-status-pill::before,
+  .nova-starter-card {
+    animation: none !important;
+    transition: none !important;
+    filter: none !important;
+  }
+}

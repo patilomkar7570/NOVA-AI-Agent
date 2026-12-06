@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import json
+import os
 import re
+import shutil
 import time
 import traceback
 from pathlib import Path
@@ -13,17 +15,64 @@ from .contracts import ExecutionPlan, PlanStep, StepCritique, TaskRequest
 from .reactions import match_reaction
 from .language import detect_language_from_text, language_instruction, normalize_language
 from .registry import agent_capabilities
-from .instruction_parser import parse_instruction, ParsedInstruction
+from .instruction_parser import parse_instruction, ParsedInstruction, strip_conversational_prefixes
 import desktop_memory
+try:
+    from .shell_launcher import WindowsShellLauncher
+except Exception:
+    WindowsShellLauncher = None
+try:
+    import website_directory as _website_directory
+except Exception:
+    _website_directory = None
 
 _ALLOWED_AGENTS = {"chat", "browser", "research", "computer", "coder"}
+_WEB_SITE_KEYWORDS = frozenset({
+    "youtube", "yt", "you tube", "google", "gmail", "github", "reddit",
+    "instagram", "insta", "facebook", "fb", "twitter", "x", "wikipedia",
+    "wiki", "netflix", "twitch", "amazon", "flipkart", "chatgpt",
+    "linkedin", "stackoverflow", "duckduckgo", "bing", "yahoo",
+    "google maps", "google drive", "google docs", "google sheets",
+})
+_WEB_MODIFIER_PATTERN = re.compile(
+    r"\b(?:in|on|via|using)\s+(?:the\s+)?(?:browser|web|chrome|brave|edge|firefox)\b|"
+    r"\b(?:website|web\s+site|homepage|home\s+page|url)\b",
+    re.IGNORECASE,
+)
+_DESKTOP_MODIFIER_PATTERN = re.compile(
+    r"\b(?:in|on|as|via|using)\s+(?:the\s+)?(?:app|application|desktop|desktop\s+app|program)\b|"
+    r"\b(?:app|application|desktop\s+app|program)\s*$",
+    re.IGNORECASE,
+)
+_BROWSER_OPEN_PATTERN = re.compile(
+    r"^(?:open|launch|start|visit|go\s+to|navigate\s+to|browse(?:\s+to)?)\s+(.+)$",
+    re.IGNORECASE,
+)
+_INSTALLED_APPS_CACHE: set[str] | None = None
+
+
+def _is_installed_desktop_app(target_name: str) -> bool:
+    """Check whether a target name matches a locally installed desktop app on any OS."""
+    try:
+        from nova_platform.os_adapter import is_app_installed
+        if is_app_installed(target_name):
+            return True
+    except Exception:
+        pass
+
+    clean = re.sub(r"\s+", " ", str(target_name or "").strip().lower())
+    if not clean:
+        return False
+    if WindowsShellLauncher is not None and WindowsShellLauncher.find_aumid_in_registry(clean):
+        return True
+    return False
 _BROWSE_RESEARCH_CHAT_PATTERN = re.compile(
     r"^(?:(?:hey|hi|hello)\s+nova[,!\s]+)?(?:please\s+)?"
     r"open\s+([a-zA-Z0-9_\-\.]+)\s+(?:and\s+)?(?:search|find|look up)\s+(?:for\s+)?(.*?)(?:\s+(?:and\s+)?(tell me|summarize|explain|what is|when was|who is|give me|find out)\s*(.*))?$",
     re.IGNORECASE,
 )
 _DESKTOP_FALLBACK = re.compile(
-    r"\b(?:launch|open|start|run|close|quit|switch to|focus)\s+(?:notepad|calculator|calc|explorer|desktop|window|notes?|discord|whatsapp|spotify|slack|telegram|word|winword|excel|powerpoint|ppt|powerpnt|paint|mspaint|settings|terminal|vlc|voicebox|blender|photoshop|teams|zoom|onenote|wordpad|obsidian|obs|steam|firefox)\b|"
+    r"\b(?:launch|open|start|run|close|quit|switch to|focus)\s+(?:notepad|calculator|calc|explorer|desktop|window|notes?|discord|whatsapp|spotify|slack|telegram|word|winword|excel|powerpoint|ppt|powerpnt|paint|mspaint|settings|terminal|vlc|voicebox|blender|photoshop|teams|zoom|onenote|wordpad|obsidian|obs|steam|firefox|vscode|vs\s+code)\b|"
     r"\b(?:launch|open|start|run)\s+[a-zA-Z0-9_\- ]+\s+(?:and|,|then)\s+(?:write|type|paste|enter|put|send|select|click)\b|"
     r"\b(?:launch|open|start|run)\s+(?:the\s+)?(?:app|application|program)\s+[a-zA-Z0-9_\- ]+\b|"
     r"\b(?:launch|open|start|run)\s+[a-zA-Z0-9_\- ]+\s+(?:app|application|program)\b|"
@@ -456,6 +505,98 @@ class TaskPlanner:
             detected_by_agent = False
         return detected_by_agent or bool(_EXPLICIT_ACTION_REQUEST.search(str(command or "").strip()))
 
+    def _save_open_preference(self, entity_key: str, agent_name: str) -> None:
+        """Persist explicit user target preference ('browser' or 'computer') in SharedMemory."""
+        if not entity_key or agent_name not in {"browser", "computer"}:
+            return
+        mem = getattr(self, "memory", None)
+        if mem is None:
+            return
+        try:
+            mem.set_preference(f"open_target:{entity_key}", agent_name, source="explicit_modifier")
+        except Exception:
+            pass
+
+    def _get_open_preference(self, entity_key: str) -> str | None:
+        if not entity_key:
+            return None
+        mem = getattr(self, "memory", None)
+        if mem is None:
+            return None
+        try:
+            pref = mem.get_preference(f"open_target:{entity_key}")
+            if pref in {"browser", "computer"}:
+                return pref
+        except Exception:
+            pass
+        return None
+
+    def _resolve_open_route(self, command: str) -> tuple[str, str, str] | None:
+        """Deterministic zero-LLM router for 'open <target>' commands.
+
+        Priority:
+        1. Explicit URL/domain ('discord.com') or web modifier ('in browser') -> browser
+        2. Explicit desktop modifier ('app', 'desktop') -> computer
+        3. Remembered user preference in SharedMemory
+        4. Known desktop app (_DESKTOP_FALLBACK) or locally installed Windows app -> computer
+        5. Known web keyword or website_directory match -> browser
+        """
+        clean = strip_conversational_prefixes(str(command or "").strip()).rstrip(".!?").strip()
+        match = _BROWSER_OPEN_PATTERN.match(clean)
+        if not match:
+            return None
+
+        raw_target = match.group(1).strip()
+        has_web_mod = bool(_WEB_MODIFIER_PATTERN.search(clean))
+        has_desktop_mod = bool(_DESKTOP_MODIFIER_PATTERN.search(clean))
+
+        entity = _WEB_MODIFIER_PATTERN.sub("", raw_target).strip()
+        entity = _DESKTOP_MODIFIER_PATTERN.sub("", entity).strip()
+        entity = re.sub(r"^(?:the\s+)", "", entity, flags=re.IGNORECASE).strip()
+        entity = re.sub(
+            r"\s+(?:website|web\s+site|site|homepage|home\s+page|url|app|application|program)$",
+            "",
+            entity,
+            flags=re.IGNORECASE,
+        ).strip()
+        entity_key = re.sub(r"\s+", " ", entity.lower()).strip()
+
+        if raw_target.lower().startswith(("http://", "https://")) or (
+            _website_directory is not None and _website_directory.is_domain_like(entity or raw_target)
+        ):
+            return ("browser", "fast-browser-route", "Explicit URL or domain target.")
+
+        if has_web_mod and not has_desktop_mod:
+            self._save_open_preference(entity_key, "browser")
+            return ("browser", "fast-browser-route", "Explicit browser/web modifier.")
+
+        if has_desktop_mod and not has_web_mod:
+            self._save_open_preference(entity_key, "computer")
+            return ("computer", "fast-desktop-route", "Explicit desktop/app modifier.")
+
+        if not entity_key:
+            return None
+
+        preferred = self._get_open_preference(entity_key)
+        if preferred == "browser":
+            return ("browser", "fast-browser-route", "Remembered user preference for browser.")
+        if preferred == "computer":
+            return ("computer", "fast-desktop-route", "Remembered user preference for desktop app.")
+
+        if _DESKTOP_FALLBACK.search(clean) or _is_installed_desktop_app(entity_key):
+            return ("computer", "fast-desktop-route", "Matched known or installed desktop application.")
+
+        if entity_key in _WEB_SITE_KEYWORDS or (
+            _website_directory is not None and _website_directory.resolve_website(entity_key, fuzzy=False)
+        ):
+            return ("browser", "fast-browser-route", "Matched known web destination or website directory.")
+
+        return None
+
+    def _is_fast_browser_open(self, command: str) -> bool:
+        route = self._resolve_open_route(command)
+        return bool(route and route[0] == "browser")
+
     @staticmethod
     def _extract_json(raw: str) -> dict[str, Any] | None:
         text = str(raw or "").strip()
@@ -638,7 +779,10 @@ USER REQUEST:
             return _build_multi_agent_pipeline(request, pipeline_match)
 
         explicit_browser = self._is_explicit_action_request(command)
-        if _DESKTOP_FALLBACK.search(command):
+        open_route = self._resolve_open_route(command)
+        if open_route is not None:
+            selected, _, reason = open_route
+        elif _DESKTOP_FALLBACK.search(command):
             selected = "computer"
             reason = "Fallback: request contains clear desktop automation intent."
         elif _RESEARCH_FALLBACK.search(command):
@@ -669,6 +813,24 @@ USER REQUEST:
         )
 
     def create_plan(self, request: TaskRequest) -> ExecutionPlan:
+        raw_cmd = str(request.command or "").strip()
+        if raw_cmd.lower() == "/search" or raw_cmd.lower().startswith("/search "):
+            search_query = raw_cmd[7:].strip() or raw_cmd
+            return ExecutionPlan(
+                task_id=request.task_id,
+                steps=[PlanStep(
+                    agent="chat",
+                    objective=search_query,
+                    reason="User invoked /search; answering directly via local AI model without launching a browser.",
+                    input_data={"planner_source": "slash-search-model", "slash_command": "/search", "no_browser": True},
+                    expected_output="Direct model-generated answer for the /search query.",
+                    required_capabilities=tuple(agent_capabilities("chat")),
+                    risk_level="low",
+                )],
+                explanation="/search command: routed directly to local AI model (no browser).",
+                source="slash-search-model",
+                confidence=100.0,
+            )
         agent_mode = str((request.context or {}).get("agent_mode", "auto") or "auto").strip().lower()
         if agent_mode in {"coder", "coding"}:
             return ExecutionPlan(
@@ -883,6 +1045,32 @@ USER REQUEST:
                 )],
                 explanation="Fast Web Search route: bypassed planning latency.",
                 source="fast-search-route",
+                confidence=95.0,
+            )
+
+        # Fast-dispatch for open-target commands (0ms, no LLM):
+        # Handles explicit modifiers, preference memory, installed desktop apps, and web destinations.
+        open_route = self._resolve_open_route(command)
+        if open_route is not None:
+            route_agent, route_source, route_reason = open_route
+            is_browser = route_agent == "browser"
+            return ExecutionPlan(
+                task_id=request.task_id,
+                steps=[PlanStep(
+                    agent=route_agent,
+                    objective=command,
+                    reason=route_reason,
+                    input_data={"planner_source": route_source},
+                    expected_output=(
+                        "Requested website opened in the browser."
+                        if is_browser
+                        else "Verified desktop application action."
+                    ),
+                    required_capabilities=tuple(agent_capabilities(route_agent)),
+                    risk_level="low" if is_browser else "medium",
+                )],
+                explanation=f"{'Fast Browser' if is_browser else 'Fast Desktop'} route: bypassed planning latency.",
+                source=route_source,
                 confidence=95.0,
             )
 

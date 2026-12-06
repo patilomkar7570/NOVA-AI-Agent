@@ -153,7 +153,7 @@ class Orchestrator:
             return False, f"Browser runtime could not start: {type(exc).__name__}: {exc}"
         if started is False:
             self._browser_runtime_ready = False
-            return False, "Brave/Playwright could not start. Chat and Reaction remain available."
+            return False, "Browser/Playwright runtime could not start. Chat and Reaction remain available."
         self._browser_runtime_ready = True
         return True, ""
 
@@ -498,6 +498,14 @@ class Orchestrator:
                     "attempt": attempt + 1,
                     "language": request.context.get("language", "auto"),
                     "cancellation_event": self._active_cancel_event,
+                    "event_callback": lambda kind, msg, event_name=None: self._event(
+                        msg,
+                        kind=kind,
+                        task_id=request.task_id,
+                        agent=step.agent,
+                        step=step_index,
+                        event=event_name or kind,
+                    ),
                 })
                 if step.agent == "chat" and callable(response_callback):
                     # This callback is an in-process runtime hook, not user input

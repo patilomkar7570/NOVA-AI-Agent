@@ -1,0 +1,14 @@
+.nova-export-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.48); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; z-index: 980; padding: 20px; }
+.nova-export-modal { width: 100%; max-width: 420px; border-radius: 16px; padding: 20px; background: var(--bg-primary, #f7f6f2); color: var(--text-primary, #1b1b18); border: 1px solid rgba(128,128,128,.24); box-shadow: 0 24px 60px rgba(0,0,0,.32); }
+.app.dark-mode .nova-export-modal { background: #181a1e; color: #f4f3ef; }
+.nova-export-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.nova-export-eyebrow { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; color: var(--nova-accent-primary, #a68b64); }
+.nova-export-head h3 { margin: 4px 0 0; font-size: 17px; }
+.nova-export-close { border: none; background: transparent; color: inherit; font-size: 20px; line-height: 1; cursor: pointer; opacity: .7; }
+.nova-export-sub { margin: 6px 0 14px; font-size: 13px; opacity: .72; }
+.nova-export-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.nova-export-option { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 12px; border-radius: 12px; border: 1px solid rgba(128,128,128,.24); background: rgba(128,128,128,.06); color: inherit; text-align: left; cursor: pointer; }
+.nova-export-option:hover { border-color: var(--nova-accent-primary, #a68b64); }
+.nova-export-option.is-primary { background: var(--nova-accent-soft, rgba(166,139,100,.16)); border-color: var(--nova-accent-primary, #a68b64); }
+.nova-export-option strong { font-size: 13.5px; }
+.nova-export-option small { font-size: 11.5px; opacity: .72; }

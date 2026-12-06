@@ -1,0 +1,132 @@
+/* ========================================================================== */
+/* NOVA CINEMATIC UI — Inspired by ameen-abdullah.dev                         */
+/* Frosted Glass Status Pills, Blur-Dissolve Transitions, Progressive Masks,  */
+/* Noise-Gradient Thinking Glow & Reduced-Motion Support                      */
+/* ========================================================================== */
+
+@keyframes novaBlurDissolveIn {
+  0% {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translateY(6px) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes novaGradientShimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+/* 1. Blur-Dissolve Entrance for Chat Messages & Cards */
+.conversation-message {
+  animation: novaBlurDissolveIn 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nova-thinking-inline {
+  animation: novaBlurDissolveIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  position: relative;
+  backdrop-filter: saturate(135%) blur(14px);
+  -webkit-backdrop-filter: saturate(135%) blur(14px);
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.22);
+}
+
+.nova-thinking-inline::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    115deg,
+    rgba(166, 139, 100, 0.15),
+    rgba(224, 155, 230, 0.55),
+    rgba(112, 184, 255, 0.45),
+    rgba(166, 139, 100, 0.15)
+  );
+  background-size: 260% 260%;
+  animation: novaGradientShimmer 4s ease infinite;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* 2. Frosted Glass Status Pill (SubtitleDisplay style) */
+.backend-status {
+  backdrop-filter: saturate(130%) blur(14px);
+  -webkit-backdrop-filter: saturate(130%) blur(14px);
+  transition: opacity 320ms ease, filter 320ms ease, transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.backend-status:not(.visible) {
+  filter: blur(8px);
+}
+
+.backend-status.visible {
+  filter: blur(0px);
+}
+
+/* 3. Progressive Masked Blur behind the Chat Composer Dock */
+.chat-conversation-focused .chat-task-box {
+  position: relative;
+}
+
+.chat-conversation-focused .chat-task-box::before {
+  content: "";
+  position: absolute;
+  left: -24px;
+  right: -24px;
+  top: -38px;
+  bottom: -18px;
+  z-index: -1;
+  pointer-events: none;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.85) 45%, #000 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.85) 45%, #000 100%);
+}
+
+/* 4. Springy Micro-Interactions on Action Buttons & Quick Pills */
+.nova-response-action,
+.quick-action {
+  transition: transform 220ms cubic-bezier(0.175, 0.885, 0.32, 1.275),
+              background-color 180ms ease,
+              border-color 180ms ease,
+              box-shadow 220ms ease;
+}
+
+.nova-response-action:hover {
+  transform: translateY(-1px) scale(1.06);
+}
+
+.nova-response-action:active {
+  transform: scale(0.95);
+}
+
+/* 5. Respect Reduced Motion Preferences */
+@media (prefers-reduced-motion: reduce) {
+  .conversation-message,
+  .nova-thinking-inline,
+  .nova-thinking-inline::before,
+  .backend-status,
+  .nova-response-action,
+  .quick-action {
+    animation: none !important;
+    transition: none !important;
+    filter: none !important;
+  }
+}

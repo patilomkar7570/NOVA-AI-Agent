@@ -92,6 +92,26 @@ AVAILABLE_LOCAL_MODELS = [
 ]
 
 
+def fetch_ollama_models(timeout: float = 2.0) -> list[str]:
+    """Fetch all installed model names from the local Ollama /api/tags endpoint."""
+    import urllib.request
+    ollama_url = os.environ.get("OLLAMA_URL", "http://localhost:11434").rstrip("/")
+    try:
+        req = urllib.request.Request(f"{ollama_url}/api/tags", headers={"Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        models = [
+            str(item.get("name") or "").strip()
+            for item in (payload.get("models") or [])
+            if isinstance(item, dict) and str(item.get("name") or "").strip()
+        ]
+        if models:
+            return models
+    except Exception:
+        pass
+    return [m["id"] for m in AVAILABLE_LOCAL_MODELS]
+
+
 def get_model_settings() -> dict[str, Any]:
     """Load model configuration from disk with default fallbacks.
     
@@ -134,6 +154,14 @@ def save_model_settings(settings: dict[str, Any]) -> dict[str, Any]:
     for role in ("chat_model", "work_model"):
         if role in settings and isinstance(settings[role], dict):
             current[role] = {**current[role], **settings[role]}
+
+    if "specialist_models" in settings and isinstance(settings["specialist_models"], dict):
+        existing_specialists = current.get("specialist_models") if isinstance(current.get("specialist_models"), dict) else {}
+        updated_specialists = dict(existing_specialists)
+        for sp_id in ("coder", "chat", "research", "reaction"):
+            if sp_id in settings["specialist_models"]:
+                updated_specialists[sp_id] = str(settings["specialist_models"][sp_id] or "").strip()
+        current["specialist_models"] = updated_specialists
 
     # Auto-adjust providers if unified
     if current.get("unified_model"):
@@ -360,7 +388,8 @@ def ask_ai(
             print(f"⚠️ [NOVA MODEL ROUTER] Gemini API call failed: {exc}. Falling back to local model.")
 
     # Local Ollama model invocation
-    local_model_id = model or role_config.get("local_model")
+    specialist_override = str((settings.get("specialist_models") or {}).get(role, "") or "").strip()
+    local_model_id = model or specialist_override or role_config.get("local_model")
     if not local_model_id:
         local_model_id = "qwen3:1.7b" if role == "chat" else "qwen3:8b"
 

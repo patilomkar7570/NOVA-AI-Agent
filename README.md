@@ -1,88 +1,67 @@
-# NOVA Beta 0.6 — Desktop Control & Multi-Agent Architecture
+# NOVA Beta 0.7 — Standalone Desktop App, Assistant Hub & Platform Engine
 
-**Release tag:** `v0.6.0-beta`  
+**Release tag:** `v0.7.0-beta`  
 **Release status:** Beta (Development line)  
 **Core identity:** NOVA is the core local-first AI assistant in the NOVA ecosystem.
 
 ---
 
-## 🚀 Welcome to NOVA Beta
+## 🚀 Welcome to NOVA Beta 0.7
 
-> **We have officially transitioned from Alphas to Betas!**  
-> In the **Alpha** series (`v0.1.0-alpha` through `v0.5.0-alpha`), our engineering was dedicated to autonomous browser control, voice synthesis with Voicebox, and conversational foundations. Desktop OS control was intentionally omitted.  
-> 
-> In the **Beta** series, NOVA expands into full **Desktop Control** and the **Coder Agent** specialist. You can now direct NOVA to interact with Windows applications, manage local files, adjust system controls, write and test code, and seamlessly bridge the gap between your browser and your desktop operating system.  
-> 
-> **Beta 0.6 is the very first update of the Beta era.**
+> **NOVA Beta 0.7** evolves NOVA from a browser-hosted assistant into a **standalone Windows desktop application** powered by a dedicated `nova_platform/` engine, an integrated **Assistant Hub**, and a unified multi-agent architecture.
 
 ---
 
-## 🌟 Key Highlights in Beta 0.6
+## 🌟 Key Highlights in Beta 0.7
 
-### 1. 🖥️ Native Windows Desktop Control
-* **OS-Level UI Automation:** Launch, focus, inspect, and automate Windows applications (Notepad, File Explorer, VS Code, Calculator, Settings) via native Win32 APIs and PowerShell.
-* **Perception & Screenshot Grounding:** High-resolution desktop screen capture with dual-pipeline fallback (native GDI/Forms and Pillow) for vision-grounded reasoning.
-* **System Hotkeys & Media:** Control system volume (mute/unmute, volume up/down), media playback (play/pause, skip, prev), and window states (minimize all, show desktop, lock workstation).
-* **Dedicated Desktop Memory:** Isolated snapshot history in `desktop_memory.py` maintaining action history, window hierarchy, and safety policies.
+### 1. 🖥️ Standalone Windows Desktop App & Overlay System
+* **Frameless WebView2 Shell:** Native Windows desktop window (`nova_desktop_window.py`) with custom title bar, taskbar-safe work-area bounds (`SPI_GETWORKAREA`), and global hotkey support.
+* **Watchdog Orchestrator:** `nova_orchestrator.py` manages backend, frontend, and desktop lifecycle with automatic crash recovery.
+* **Desktop Companions:** `nova_desktop_companion.py` renders supersampled transparent overlay companions with theme-reactive menus and speech bubbles.
+* **One-Click Launch & Installer:** Launch via `Launch-NOVA-Desktop.bat` or install via `NOVA-Desktop-Setup-0.7.0-beta.exe` (`installer/NOVA_Setup.iss`).
 
-### 2. 💻 Autonomous Coder Specialist
-* **Code Repository Inspection:** Read, search, and analyze source files across your workspace.
-* **Syntax Checking & Workspace Patching:** Generate clean diffs and apply patches safely.
-* **Automated Test Validation:** Run unit test suites (`unittest`, `pytest`) to verify implementations before execution completes.
+### 2. 🧩 Assistant Hub (Settings → Assistant Hub)
+* **First-Class Settings Integration:** Accessible as the first tab inside **Settings**, styled natively in NOVA's design language.
+* **Built-In Productivity Tools:** Live KPI strip, Markdown Note Export, Regex Playground, Git Diff Review, Article Reader & Bookmarks, and Update Checker (`nova_desktop_features.py`).
 
-### 3. 🎯 Execution Mode Selector (Prompt Bar & Settings)
-* **Prompt Bar Dropdown:** Toggle execution strategy on the fly directly from the prompt bar:
-  * **Auto Mode (✨):** Intelligent multi-agent routing between Chat, Research, Browser, Computer (Desktop), and Coder specialists.
-  * **Browser Mode (🌐):** Routes directly to the dedicated Playwright / Brave browser specialist.
-  * **Desktop Mode (🖥️):** Routes directly to the Computer Specialist for native Windows UI automation.
-* **Ergonomic Layout:** Prompt bar elevated above quick-action suggestions for rapid input.
-* **Capybara Walking Loader:** Playful, animated walking capybara (MIT licensed by Novaxlo) indicating active agent execution.
+### 3. ⚙️ `nova_platform/` Core Engine
+* **Modular Local Platform:** Dedicated modules for SQLite persistence (`db.py`), local RAG (`rag_engine.py`), OS automation (`os_automation.py`), sandboxed dev execution (`dev_sandbox.py`), intelligence routing (`intelligence_router.py`), model adapters (`model_adapter.py`), connectors (`connectors_watch.py`), security operations (`security_ops.py`), and API routing (`router_api.py`).
 
-### 4. 🎛️ Hybrid Dual Engine: Gemini Cloud + Local Ollama
-* **Google Gemini Cloud Integration:** High-speed cloud reasoning with Gemini 2.5 Flash, Gemini 2.5 Pro, and Gemini 2.0 Flash.
-* **Local Ollama Inference:** 100% offline private processing with Qwen models (`qwen3:1.7b`, `qwen3:8b`).
-* **Models & AI Settings Tab:** Configure API keys, test connection latency, and designate specialized models for Chat vs. Work/Planning.
-* **Zero-Leak Security Architecture:** Secrets are dynamically initialized at runtime into git-ignored `nova_model_settings.json`. Empty tracking template provided in `nova_model_settings.example.json`.
+### 4. 🎯 4 Core Execution Modes & Coder Specialist
+* **Strict 4-Mode Selector:** `Auto`, `Browser`, `Desktop`, and `Coder` modes in the prompt bar.
+* **Coder Specialist & Code Indexer:** Deep workspace indexing (`code_indexer.py`), AST syntax validation, and 3-stage permission controls.
+
+### 5. 🎙️ Smarter Voice & Audio Pipeline
+* **Auto Mode Priority:** Prioritizes browser `SpeechRecognition` whenever available, with automatic fallback to local Voicebox Whisper transcription and improved utterance grace timing.
+* **Wake Word & Audio Cues:** Local wake-word detection (`wakeWordDetector.js`) and synthesized UI audio cues (`novaAudioCue.js`).
+
+### 6. 🎨 Themes, Command Palette & Rich Chat UI
+* **Themes & Visuals:** `NOVA Bronze`, `Solar`, and `Cinematic UI` styles, plus `CommandPaletteModal` (`Ctrl+K`).
+* **Rich Chat Components:** `LivePreviewSandbox`, `InteractiveBlocks`, and `ExportChatModal`.
 
 ---
 
 # ⬇️ Installation & Setup
 
-> **Read before installing:** NOVA Beta 0.6 is a local-first Windows development build. The interface runs in modern browsers (Brave, Edge, Chrome) backed by a Python FastAPI server. A standalone desktop application and self-contained installer are in active development; launch immediately via `Startup-Portable.bat`.
+## 1. System Requirements
+- **Operating system:** Windows 10 22H2 (64-bit) or Windows 11 (64-bit)
+- **Memory:** 16 GB RAM minimum (32 GB recommended for local Ollama + browser automation)
+- **Storage:** 20 GB free space
+- **Runtime:** Python 3.11+, Node.js 20+ LTS, Microsoft Edge WebView2 Runtime (built into Windows 11)
 
-## 1. Check System Requirements
-
-- **Operating system:** Windows 10 22H2 (64-bit) or Windows 11 (64-bit).
-- **Memory:** 16 GB RAM minimum; 32 GB recommended for running local models and browser automation simultaneously.
-- **Storage:** 20 GB free space for virtual environments, Ollama weights, and temporary screenshots.
-- **Internet:** Required for initial setup and optional Google Gemini cloud inference.
-- **Audio:** Microphone and speakers/headphones for Voice Mode.
-
-## 2. Download the Release
-
+## 2. Clone / Download the Release
 1. Visit the [NOVA GitHub Releases page](https://github.com/patilomkar7570/NOVA-AI-Agent/releases).
-2. Download the source archive for **Beta 0.6 / `v0.6.0-beta`**.
-3. Extract the archive to a standard writable directory (e.g. `C:\NOVA-AI-Agent`).
-4. Ensure files such as `api.py`, `agent.py`, `requirements.txt`, and the `frontend/` directory are intact.
+2. Download **Beta 0.7 / `v0.7.0-beta`** (source archive or `NOVA-Desktop-Setup-0.7.0-beta.exe`).
+3. Extract to a writable folder (e.g., `C:\NOVA-AI-Agent`).
 
 ## 3. Install Python Environment
-
-NOVA requires **Python 3.11 or newer** (tested on 3.11, 3.12, and 3.14).
-
 ```powershell
-# Open PowerShell in the project root directory
-py -3 --version
-
-# Create virtual environment and install dependencies
 py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
 ## 4. Install Frontend Dependencies & Build
-
-NOVA requires **Node.js LTS** (Node 20 or newer).
-
 ```powershell
 cd frontend
 npm install
@@ -90,86 +69,36 @@ npm run build
 cd ..
 ```
 
-## 5. Local Language Models (Ollama)
+## 5. Local / Cloud Models
+- **Local (Ollama):** Install Ollama for Windows and pull `qwen3:1.7b` / `qwen3:8b`.
+- **Cloud (Optional Google Gemini):** Add your API key inside **Settings → Models & AI** (stored locally in gitignored `nova_model_settings.json`).
 
-For offline, private execution:
-1. Download and install [Ollama for Windows](https://ollama.com/download/windows).
-2. Pull NOVA's recommended local models:
-
-```powershell
-ollama pull qwen3:1.7b
-ollama pull qwen3:8b
-```
-
-## 6. (Optional) Cloud Models (Google Gemini)
-
-If you prefer cloud-accelerated inference:
-1. Obtain an API key from Google AI Studio.
-2. Launch NOVA, open **Settings → Models & AI**, enter your API key, and click **Test Key** & **Save**.
-
-## 7. Launching NOVA
-
-Run the portable launcher:
-
-```powershell
-.\Startup-Portable.bat
-```
-
-Or start the services manually:
-
-```powershell
-# Terminal 1: Backend
-.\.venv\Scripts\python.exe -m uvicorn api:app --host 127.0.0.1 --port 8000
-
-# Terminal 2: Frontend (Development)
-cd frontend
-npm run dev
-```
-
-Navigate to `http://localhost:5173` in your browser.
+## 6. Launching NOVA
+- **Desktop App:** Run `.\Launch-NOVA-Desktop.bat` (or `.\.venv\Scripts\python.exe launch_nova_desktop.py`).
+- **Portable Web Mode:** Run `.\Startup-Portable.bat`.
 
 ---
 
 # 🧩 Important Project Files
 
-- `api.py` — FastAPI backend server and WebSocket event streamer.
-- `agent.py` — Core agent dispatch and orchestration runtime.
-- `nova_agents/` — Multi-agent specialist framework:
-  - `specialists/computer_agent.py` — Windows OS and desktop automation.
-  - `specialists/coder_agent.py` — Code analysis, editing, and test runner.
-  - `specialists/browser_agent.py` — Playwright web automation.
-  - `specialists/chat_agent.py` — Conversational responses.
-  - `specialists/research_agent.py` — Information retrieval.
-  - `planner.py` & `orchestrator.py` — Intent analysis and multi-agent plan execution.
-- `nova_models.py` — Model provider abstractions (Ollama & Gemini).
-- `desktop_memory.py` — Desktop state and window history tracking.
-- `frontend/` — React 19 + Vite user interface.
-- `Startup-Portable.bat` — One-click development launcher.
-
----
-
-# 🧪 Automated Validation Suite
-
-Before tagging Beta 0.6, the automated regression suite verified:
-
-- **249 Python unit tests executed cleanly:**
-  - `test_computer_agent.py`: 51 tests passing (desktop screenshots, window management, audio/media hotkeys, allowlists).
-  - `test_agent_mode.py`: Auto/Browser/Desktop routing verification.
-  - `test_nova_models.py`: Model fallback and Gemini/Ollama configs.
-  - `test_api_approval.py`: Approval policies and sandbox security.
-  - `test_registry.py`: Agent specialist catalog and version metadata.
-- **Frontend Vite build:** 0 errors, 111 modules compiled.
+- `launch_nova_desktop.py` / `Launch-NOVA-Desktop.bat` — Standalone desktop app entry point.
+- `nova_orchestrator.py` — Backend/frontend/desktop process manager & watchdog.
+- `nova_desktop_window.py` & `nova_desktop_companion.py` — WebView2 desktop shell & transparent overlay companions.
+- `nova_desktop_features.py` — Backend endpoints for Assistant Hub & desktop utilities.
+- `nova_platform/` — Modular local platform engine (`db.py`, `rag_engine.py`, `os_automation.py`, `dev_sandbox.py`, `intelligence_router.py`, `model_adapter.py`, `connectors_watch.py`, `security_ops.py`, `router_api.py`).
+- `api.py` & `agent.py` — FastAPI server & core agent orchestration runtime.
+- `nova_agents/` — Multi-agent specialists (`browser_agent.py`, `computer_agent.py`, `coder_agent.py`, `chat_agent.py`, `research_agent.py`), `planner.py`, `orchestrator.py`, `code_indexer.py`, `intelligence.py`, `power_tools.py`, `security_helpers.py`.
+- `frontend/src/` — React 19 + Vite UI (`components/hub/`, `components/desktop/`, `components/chat/`, `components/palette/`, `voice/`, `services/`).
+- `installer/` — Inno Setup packaging script (`NOVA_Setup.iss`) & launcher stub (`nova_launcher_stub.py`).
 
 ---
 
 # 📜 Licensing & Attribution
 
 - **NOVA Core Code:** Licensed under the [PolyForm Noncommercial 1.0.0 License](LICENSE).
-- **Third-Party Components:** Licensed under the MIT License; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and the [`LICENSES/third-party/`](LICENSES/third-party/) folder:
-  - *Hard Goose Switch* — [00Kubi on Uiverse.io](https://uiverse.io/00Kubi/hard-goose-47) (MIT)
-  - *Capybara Loader* — [Novaxlo on Uiverse.io](https://uiverse.io/Novaxlo/kind-snail-5) (MIT)
+- **Third-Party Components:** See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and [`LICENSES/`](LICENSES/).
 
 ---
 
-**NOVA Beta 0.6 — Desktop Control & Multi-Agent Architecture**  
-*Sovereign AI for Windows. Expanding from the browser to the full desktop.*
+**NOVA Beta 0.7 — Standalone Desktop App, Assistant Hub & Platform Engine**  
+*Sovereign AI for Windows. Local-first, voice-ready, and desktop-native.*

@@ -28,6 +28,14 @@ The third-party components listed below are distributed under permissive license
 | **VoiceOrbs (Mercury Orb)** | Alexis Munoz | **MIT** | [GitHub](https://github.com/amunozdev/voiceorbs) | Voice activity orb visualization (`frontend/src/components/voiceorbs/`) |
 | **Paper Shaders** | Paper Design | **Apache-2.0** | [GitHub](https://github.com/paper-design/shaders) | Background atmospheric shader canvas (`frontend/src/components/canvas/`) |
 | **Velora** | Velora AI Contributors | **MIT** | Upstream core | Core architecture components (`LICENSES/LICENSE-VELORA.txt`) |
+| **pywebview** | Roman Sirokov & Contributors | **BSD-3-Clause** | [GitHub](https://github.com/r0x0r/pywebview) | Native Windows WebView2 desktop shell (`nova_desktop_window.py`) |
+| **Pillow** | Jeffrey A. Clark & Contributors | **MIT-CMU** | [GitHub](https://github.com/python-pillow/Pillow) | Desktop screenshots & companion rendering (`nova_desktop_companion.py`) |
+| **Playwright** | Microsoft Corporation | **Apache-2.0** | [GitHub](https://github.com/microsoft/playwright-python) | Browser automation (`nova_agents/specialists/browser_agent.py`) |
+| **pywinauto** | Mark McMahon & Contributors | **BSD-3-Clause** | [GitHub](https://github.com/pywinauto/pywinauto) | Windows UI automation (`nova_agents/specialists/computer_agent.py`) |
+| **pypdf** | pypdf Contributors | **BSD-3-Clause** | [GitHub](https://github.com/py-pdf/pypdf) | PDF parsing & RAG ingestion (`nova_platform/rag_engine.py`) |
+| **FastAPI & Uvicorn** | Sebastián Ramírez / Encode OSS | **MIT** / **BSD-3-Clause** | [FastAPI](https://github.com/fastapi/fastapi) | Backend API & ASGI server (`api.py`) |
+| **React, React DOM, Vite & Mermaid** | Meta / Evan You / Knut Sveidqvist | **MIT** | [React](https://react.dev) | Frontend UI, bundler & diagram rendering (`frontend/`) |
+| **Inno Setup** | Jordan Russell & Martijn Laan | **Inno Setup License** | [jrsoftware.org](https://jrsoftware.org/isinfo.php) | Windows installer packaging (`installer/NOVA_Setup.iss`) |
 
 ---
 

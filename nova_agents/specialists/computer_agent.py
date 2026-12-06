@@ -11,23 +11,28 @@ Implements native-first desktop automation:
 from __future__ import annotations
 
 import ctypes
-from ctypes import wintypes
 import os
 import re
 import shutil
 import subprocess
 import time
 from typing import Any, Callable
-import winreg
+try:
+    from ctypes import wintypes
+    import winreg
+    user32 = ctypes.windll.user32
+    kernel32 = ctypes.windll.kernel32
+except Exception:
+    wintypes = None
+    winreg = None
+    user32 = None
+    kernel32 = None
 import zipfile
 import xml.etree.ElementTree as ET
 
 from ..contracts import AgentResult, TaskRequest
 from ..instruction_parser import parse_instruction, strip_conversational_prefixes, resolve_known_app
 import desktop_memory
-
-user32 = ctypes.windll.user32
-kernel32 = ctypes.windll.kernel32
 
 def enable_dpi_awareness_v2() -> bool:
     """Enable Per-Monitor V2 DPI awareness for pixel-accurate coordinate calculations across high-DPI displays."""

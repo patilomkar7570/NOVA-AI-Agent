@@ -3156,8 +3156,11 @@ input {
 .sidebar > .sidebar-primary {
   grid-row: 2 !important;
   min-height: 44px !important;
-  height: 44px !important;
-  margin-top: 25px !important;
+  height: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  margin-top: 18px !important;
   flex: none !important;
   overflow: visible !important;
 }
@@ -3189,7 +3192,7 @@ input {
   grid-row: 3 !important;
   min-height: 0 !important;
   height: auto !important;
-  margin-top: 20px !important;
+  margin-top: 14px !important;
   overflow: hidden !important;
   display: flex !important;
   flex-direction: column !important;
@@ -4662,6 +4665,11 @@ html, body, #root {
 .settings-voice-card {
   position: relative;
   z-index: 1;
+  flex-wrap: wrap;
+}
+
+.settings-voice-card > .settings-card-copy {
+  flex: 1 1 280px;
 }
 
 .settings-voice-options {
@@ -4826,7 +4834,11 @@ html, body, #root {
    Scoped to .settings-page so Home, Chat, and other tabs keep
    their existing viewport and scrolling behaviour.
    ========================================================= */
-.main > .settings-page {
+.main > .settings-page,
+.main > .nova-hub-section-page {
+  width: calc(100% - 72px);
+  max-width: 1120px;
+  box-sizing: border-box;
   height: calc(100vh - 26px);
   max-height: calc(100vh - 26px);
   min-height: 0;
@@ -4838,6 +4850,12 @@ html, body, #root {
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
   scrollbar-color: rgba(100, 119, 108, .48) transparent;
+}
+
+.app.is-desktop-app .main > .settings-page,
+.app.is-desktop-app .main > .nova-hub-section-page {
+  height: calc(100vh - 62px);
+  max-height: calc(100vh - 62px);
 }
 
 .main > .settings-page > .eyebrow {
@@ -7749,8 +7767,14 @@ html, body, #root {
 }
 .settings-tabs button {
   min-height: 39px;
+  height: auto;
   flex: 1 1 0;
-  padding: 0 13px;
+  padding: 6px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  line-height: 1.2;
   border: 0;
   border-radius: 10px;
   background: transparent;
@@ -8127,8 +8151,11 @@ html, body, #root {
 }
 .settings-language-select {
   width: 100%;
+  height: 44px;
   min-height: 44px;
-  padding: 0 40px 0 14px;
+  padding: 10px 38px 10px 14px;
+  line-height: 1.3;
+  vertical-align: middle;
   border: 1px solid var(--border, rgba(120, 130, 125, 0.28));
   border-radius: 12px;
   color: var(--text-primary, inherit);
@@ -11412,7 +11439,13 @@ html, body, #root {
   font: inherit;
   font-weight: 700;
   cursor: pointer;
-  padding: 4px 14px;
+  flex: 1 1 0;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 1;
   border-radius: 999px;
   transition: opacity 0.25s ease, transform 0.2s ease;
   z-index: 4;
@@ -12589,6 +12622,502 @@ html, body, #root {
   opacity: 1;
   visibility: visible;
   transform: translateX(-50%) translateY(0);
+}
+
+/* Hands-free "Hey NOVA" Wake Word Badge */
+.wake-word-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  margin: 0 4px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--accent, #58776c);
+  background: rgba(88, 119, 108, 0.12);
+  border: 1px solid rgba(88, 119, 108, 0.28);
+  box-shadow: 0 2px 8px rgba(88, 119, 108, 0.08);
+  user-select: none;
+  cursor: default;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  white-space: nowrap;
+  animation: wakeBadgeFadeIn 0.3s ease-out;
+}
+
+.wake-word-badge .wake-word-pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--accent, #58776c);
+  box-shadow: 0 0 8px var(--accent, #58776c);
+  animation: wakeWordPulse 2.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes wakeWordPulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 6px var(--accent, #58776c);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.85);
+    box-shadow: 0 0 2px var(--accent, #58776c);
+  }
+}
+
+@keyframes wakeBadgeFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.app.dark-mode .wake-word-badge {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.35);
+  box-shadow: 0 2px 10px rgba(56, 189, 248, 0.15);
+}
+
+.app.dark-mode .wake-word-badge .wake-word-pulse {
+  background-color: #38bdf8;
+  box-shadow: 0 0 8px #38bdf8;
+}
+
+/* Antigravity-style Interactive Coder Plan & Live Progress Card */
+.nova-coder-plan-card {
+  margin: 10px 0 14px;
+  border-radius: 14px;
+  border: 1px solid var(--nova-border, rgba(88, 119, 108, 0.22));
+  background: var(--nova-surface-elevated, rgba(255, 255, 255, 0.78));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 8px 26px rgba(15, 25, 20, 0.08);
+  overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.app.dark-mode .nova-coder-plan-card {
+  background: rgba(20, 26, 33, 0.84);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.nova-coder-plan-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+}
+
+.nova-coder-plan-toggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+
+.nova-coder-plan-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--accent, #58776c);
+}
+
+.nova-coder-plan-dot.pulsing {
+  animation: wakeWordPulse 1.5s ease-in-out infinite;
+}
+
+.nova-coder-plan-dot.done {
+  background: #2ea043;
+}
+
+.nova-coder-plan-title-group {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nova-coder-plan-title-group strong {
+  font-size: 13.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nova-coder-plan-title-group span {
+  font-size: 11.5px;
+  opacity: 0.72;
+}
+
+.nova-coder-plan-chevron {
+  font-size: 13px;
+  opacity: 0.65;
+  padding: 0 4px;
+}
+
+.nova-coder-logs-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: rgba(88, 119, 108, 0.12);
+  color: var(--accent, #58776c);
+  border: 1px solid rgba(88, 119, 108, 0.25);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.app.dark-mode .nova-coder-logs-pill {
+  background: rgba(255, 255, 255, 0.08);
+  color: #d6e2dc;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.nova-coder-plan-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 14px 12px;
+  border-top: 1px solid rgba(120, 140, 130, 0.14);
+}
+
+.nova-coder-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  transition: background 0.18s ease;
+}
+
+.nova-coder-step.is-in_progress {
+  background: rgba(88, 119, 108, 0.1);
+}
+
+.app.dark-mode .nova-coder-step.is-in_progress {
+  background: rgba(56, 189, 248, 0.1);
+}
+
+.nova-coder-step-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-top: 1px;
+  border: 1px solid rgba(120, 140, 130, 0.35);
+  opacity: 0.7;
+}
+
+.nova-coder-step.is-done .nova-coder-step-icon {
+  background: rgba(46, 160, 67, 0.16);
+  border-color: rgba(46, 160, 67, 0.45);
+  color: #2ea043;
+  opacity: 1;
+}
+
+.nova-coder-step.is-in_progress .nova-coder-step-icon {
+  background: rgba(88, 119, 108, 0.18);
+  border-color: var(--accent, #58776c);
+  color: var(--accent, #58776c);
+  opacity: 1;
+}
+
+.nova-coder-step.is-failed .nova-coder-step-icon {
+  background: rgba(220, 38, 38, 0.16);
+  border-color: rgba(220, 38, 38, 0.5);
+  color: #ef4444;
+  opacity: 1;
+}
+
+.nova-coder-step-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.nova-coder-step-copy strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.nova-coder-step-copy small {
+  font-size: 11.5px;
+  opacity: 0.72;
+}
+
+.nova-coder-logs-panel {
+  border-top: 1px solid rgba(120, 140, 130, 0.14);
+  padding: 8px 14px 12px;
+  background: rgba(0, 0, 0, 0.04);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.app.dark-mode .nova-coder-logs-panel {
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.nova-coder-log-line {
+  display: flex;
+  gap: 6px;
+  opacity: 0.85;
+}
+
+.nova-coder-log-bullet {
+  color: var(--accent, #58776c);
+  font-weight: 700;
+}
+
+/* Top-Right Live Preview CTA Bar & Pills */
+.nova-chat-top-cta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 6px 2px 10px;
+  flex-wrap: wrap;
+}
+
+.nova-live-preview-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(88, 119, 108, 0.45);
+  background: var(--accent, #58776c);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(88, 119, 108, 0.25);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.nova-live-preview-cta:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(88, 119, 108, 0.34);
+}
+
+.nova-topbar-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(120, 140, 130, 0.26);
+  background: rgba(120, 140, 130, 0.1);
+  color: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nova-topbar-pill.is-active {
+  background: rgba(169, 119, 47, 0.18);
+  border-color: rgba(169, 119, 47, 0.5);
+}
+
+.nova-topbar-pill.is-undo {
+  background: rgba(56, 111, 159, 0.14);
+  border-color: rgba(56, 111, 159, 0.42);
+}
+
+.nova-topbar-pill.is-focus {
+  background: rgba(46, 160, 67, 0.14);
+  border-color: rgba(46, 160, 67, 0.4);
+  cursor: default;
+}
+
+/* Attach Local File Button & Pill */
+.nova-attach-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid rgba(120, 140, 130, 0.28);
+  background: rgba(120, 140, 130, 0.1);
+  color: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  margin-right: 4px;
+}
+
+.nova-attach-btn:hover {
+  border-color: var(--accent, #58776c);
+  background: rgba(88, 119, 108, 0.14);
+}
+
+.nova-attached-file-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  margin-bottom: 6px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(88, 119, 108, 0.14);
+  border: 1px solid rgba(88, 119, 108, 0.3);
+}
+
+.nova-attached-file-pill button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+/* Sidebar Right-Click Context Menu */
+.nova-chat-context-menu {
+  position: fixed;
+  z-index: 100010;
+  min-width: 196px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid rgba(120, 140, 130, 0.26);
+  background: rgba(252, 253, 252, 0.96);
+  backdrop-filter: blur(22px);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.app.dark-mode .nova-chat-context-menu {
+  background: rgba(20, 26, 33, 0.96);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.nova-chat-context-menu button {
+  text-align: left;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.nova-chat-context-menu button:hover {
+  background: rgba(88, 119, 108, 0.14);
+}
+
+.nova-chat-context-menu button.danger:hover {
+  background: rgba(239, 68, 68, 0.16);
+  color: #ef4444;
+}
+
+/* Proactive Companion Toast Stack */
+.nova-proactive-toast-stack {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 100015;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 340px;
+  pointer-events: none;
+}
+
+.nova-proactive-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(88, 119, 108, 0.35);
+  background: rgba(252, 253, 252, 0.95);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+}
+
+.app.dark-mode .nova-proactive-toast {
+  background: rgba(18, 24, 31, 0.95);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.nova-proactive-toast strong {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 2px;
+}
+
+.nova-proactive-toast small {
+  font-size: 12px;
+  opacity: 0.78;
+}
+
+.nova-proactive-toast button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  cursor: pointer;
+  opacity: 0.65;
+}
+
+@media (min-width: 960px) {
+  .app[data-live-preview-gap='35'] .main {
+    margin-right: 35vw !important;
+  }
+  .app[data-live-preview-gap='50'] .main {
+    margin-right: 50vw !important;
+  }
+  .app[data-live-preview-gap='50'] .chat-page.section-page > .chat-workspace > .chat-task-box {
+    width: calc(100% - 18px) !important;
+    padding: 6px 8px 6px 12px !important;
+    gap: 4px !important;
+  }
+  .app[data-live-preview-gap='50'] .chat-task-box input {
+    min-width: 48px !important;
+  }
+  .app[data-live-preview-gap='50'] .chat-task-box .model-selector-pill {
+    padding: 4px 7px !important;
+    font-size: 11px !important;
+  }
 }
 
 

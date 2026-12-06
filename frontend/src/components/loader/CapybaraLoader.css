@@ -6,35 +6,15 @@ MIT License, Copyright (c) Novaxlo (Novaxlo)
 .capybaraloader-wrapper {
   position: absolute;
   bottom: calc(100% - 6px);
-  left: 20px;
+  left: 24px;
   pointer-events: none;
   z-index: 30;
-  display: flex;
+  display: none;
   align-items: flex-end;
-  animation: capybarastroll 14s linear infinite;
 }
 
-@keyframes capybarastroll {
-  0% {
-    left: 20px;
-    transform: scaleX(1);
-  }
-  48% {
-    left: calc(100% - 110px);
-    transform: scaleX(1);
-  }
-  50% {
-    left: calc(100% - 110px);
-    transform: scaleX(-1);
-  }
-  98% {
-    left: 20px;
-    transform: scaleX(-1);
-  }
-  100% {
-    left: 20px;
-    transform: scaleX(1);
-  }
+.app[data-accent-theme="bronze"] .capybaraloader-wrapper {
+  display: flex;
 }
 
 .capybaraloader {
@@ -43,8 +23,8 @@ MIT License, Copyright (c) Novaxlo (Novaxlo)
   height: 10em;
   position: relative;
   z-index: 1;
-  --color: rgb(204, 125, 45);
-  --color2: rgb(83, 56, 28);
+  --color: #a68b64;
+  --color2: #5c4930;
   transform: scale(0.75);
   transform-origin: bottom center;
 }

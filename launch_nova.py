@@ -29,7 +29,9 @@ else:
 
 FRONTEND_DIR = PROJECT_DIR / "frontend"
 
-PYTHON = sys.executable if not getattr(sys, "frozen", False) else "python"
+_VENV_PY = PROJECT_DIR / ".venv" / "Scripts" / "python.exe"
+_VENV_PYW = PROJECT_DIR / ".venv" / "Scripts" / "pythonw.exe"
+PYTHON = str(_VENV_PY if _VENV_PY.is_file() else (sys.executable if not getattr(sys, "frozen", False) else "python"))
 NPM = "npm.cmd"
 
 FRONTEND_URL = "http://localhost:5173"
@@ -135,6 +137,12 @@ def main():
     print(f"Project folder: {PROJECT_DIR}")
     print(f"Frontend folder: {FRONTEND_DIR}")
     print()
+
+    orchestrator = PROJECT_DIR / "nova_orchestrator.py"
+    if orchestrator.is_file():
+        orch_py = str(_VENV_PYW if _VENV_PYW.is_file() else (_VENV_PY if _VENV_PY.is_file() else PYTHON))
+        subprocess.Popen([orch_py, str(orchestrator), *sys.argv[1:]], cwd=str(PROJECT_DIR)).wait()
+        return
 
     # Safety checks
     if not PROJECT_DIR.exists():

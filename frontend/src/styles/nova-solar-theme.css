@@ -1,0 +1,62 @@
+/* ========================================================================== */
+/* NOVA SOLAR — RADIANT AMBER & OBSIDIAN THEME                                */
+/* Active when data-accent-theme="solar"                                      */
+/* ========================================================================== */
+
+.app[data-accent-theme="solar"] {
+  background-color: #fdfaf2 !important;
+  background-image:
+    radial-gradient(ellipse 65% 42% at 86% 4%, rgba(245, 158, 11, 0.11) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 45% at 12% 94%, rgba(217, 119, 6, 0.06) 0%, transparent 65%) !important;
+  color: #1f1b14 !important;
+  --accent: #d97706;
+}
+
+.app[data-accent-theme="solar"].dark-mode {
+  background-color: #14110c !important;
+  background-image:
+    radial-gradient(ellipse 65% 42% at 86% 4%, rgba(245, 158, 11, 0.14) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 45% at 12% 94%, rgba(251, 191, 36, 0.05) 0%, transparent 65%) !important;
+  color: #faf5e8 !important;
+  --accent: #f59e0b;
+}
+
+.app[data-accent-theme="solar"] .nova-desktop-titlebar {
+  background: #f5eedb;
+  color: #1f1b14;
+  border-bottom-color: rgba(217, 119, 6, 0.22);
+}
+
+.app[data-accent-theme="solar"].dark-mode .nova-desktop-titlebar {
+  background: #18140e;
+  color: #faf5e8;
+  border-bottom-color: rgba(245, 158, 11, 0.22);
+}
+
+.app[data-accent-theme="solar"] .nova-titlebar-btn:hover {
+  background: rgba(245, 158, 11, 0.2);
+}
+
+.app[data-accent-theme="solar"] .task-box:focus-within {
+  border-color: rgba(217, 119, 6, 0.55);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
+}
+
+.app[data-accent-theme="solar"] .send-button:not(.is-voice-entry),
+.app[data-accent-theme="solar"] .theme-auto-btn.is-active {
+  background: linear-gradient(135deg, #d97706, #f59e0b) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+}
+
+.app[data-accent-theme="solar"] .wake-word-badge {
+  color: #d97706;
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.app[data-accent-theme="solar"].dark-mode .wake-word-badge {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(251, 191, 36, 0.35);
+}

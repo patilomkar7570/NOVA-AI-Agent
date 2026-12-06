@@ -584,7 +584,7 @@ class EventStream(io.TextIOBase):
 
 
 def worker_loop() -> None:
-    """Single queue worker; Browser/Research initialise Brave only on demand."""
+    """Single queue worker; Browser/Research initialise the browser runtime only on demand."""
     global running, current_task, task_thread, active_agent, current_task_id, _orchestrator_memory
 
     task_thread = threading.current_thread()
@@ -627,7 +627,7 @@ def worker_loop() -> None:
         except Exception as exc:
             add_event("warning", f"Could not reconcile the prior execution journal: {exc}")
 
-        # Do not start Brave here. General Chat/Reaction remains functional even
+        # Do not start the browser here. General Chat/Reaction remains functional even
         # when the browser executable, profile or Playwright runtime is unavailable.
         _worker_ready.set()
         add_event("status", "NOVA multi-agent worker ready · browser starts only when required")
@@ -680,15 +680,36 @@ def worker_loop() -> None:
                             event_name="assistant_token",
                         )
 
-                    result = orchestrator.execute(
-                        command,
-                        conversation_id=chat_id,
-                        task_id=task_id,
-                        cancellation_event=cancel_event,
-                        response_callback=forward_voice_delta if voice_stream else None,
-                        language=str(task_item.get("language") or "en"),
-                        agent_mode=str(task_item.get("agent_mode") or task_item.get("mode") or "auto"),
-                    )
+                    requested_mode = str(task_item.get("agent_mode") or task_item.get("mode") or "auto").strip().lower()
+                    fast_reply = None
+                    if requested_mode in {"auto", "desktop", "computer"} and os.environ.get("NOVA_TEST_MODE") != "1":
+                        try:
+                            import nova_desktop_features
+                            fast_reply = nova_desktop_features.try_fast_assistant_command(command)
+                        except Exception:
+                            fast_reply = None
+
+                    if fast_reply is not None:
+                        if voice_stream:
+                            forward_voice_delta(fast_reply)
+                        from nova_agents.contracts import AgentResult
+                        result = AgentResult(
+                            task_id=task_id,
+                            agent="assistant_power_tools",
+                            status="completed",
+                            message=fast_reply,
+                            finished_at=time.time(),
+                        )
+                    else:
+                        result = orchestrator.execute(
+                            command,
+                            conversation_id=chat_id,
+                            task_id=task_id,
+                            cancellation_event=cancel_event,
+                            response_callback=forward_voice_delta if voice_stream else None,
+                            language=str(task_item.get("language") or "en"),
+                            agent_mode=requested_mode,
+                        )
 
                 stream.flush()
                 if result is not None:
@@ -702,18 +723,22 @@ def worker_loop() -> None:
                 else:
                     errors.append("The orchestrator returned no result.")
 
-                saved = append_assistant_message(chat_id, reply, final_agent, final_status, task_id)
-                if chat_id and not saved:
-                    errors.append("The response was generated but could not be saved to chat history.")
-                if chat_id:
-                    try:
-                        orchestrator.memory.refresh_conversation_summary(chat_id, source_task_id=task_id)
-                    except Exception as memory_exc:
-                        add_event(
-                            "warning", f"Conversation summary refresh failed: {memory_exc}",
-                            task_id=task_id, event_name="memory_summary_warning",
-                        )
+                incognito = bool(task_item.get("incognito", False))
+                saved = False
+                if not incognito:
+                    saved = append_assistant_message(chat_id, reply, final_agent, final_status, task_id)
+                    if chat_id and not saved:
+                        errors.append("The response was generated but could not be saved to chat history.")
+                    if chat_id:
+                        try:
+                            orchestrator.memory.refresh_conversation_summary(chat_id, source_task_id=task_id)
+                        except Exception as memory_exc:
+                            add_event(
+                                "warning", f"Conversation summary refresh failed: {memory_exc}",
+                                task_id=task_id, event_name="memory_summary_warning",
+                            )
 
+                result_data = (result.data or {}) if result is not None and isinstance(result.data, dict) else {}
                 task_result = {
                     "task_id": task_id,
                     "agent": final_agent,
@@ -722,8 +747,11 @@ def worker_loop() -> None:
                     "errors": errors,
                     "duration_ms": result.duration_ms if result is not None else None,
                     "chat_saved": saved,
-                    "execution_steps": (result.data or {}).get("execution_steps", []) if result is not None and isinstance(result.data, dict) else [],
-                    "execution_journal": (result.data or {}).get("execution_journal", {}) if result is not None and isinstance(result.data, dict) else {},
+                    "incognito": incognito,
+                    "undo_id": result_data.get("undo_id", ""),
+                    "preview_url": result_data.get("preview_url", ""),
+                    "execution_steps": result_data.get("execution_steps", []),
+                    "execution_journal": result_data.get("execution_journal", {}),
                 }
                 update_task_record(
                     task_id, status=final_status, execution_state={
@@ -806,7 +834,7 @@ def ensure_worker() -> bool:
     return task_thread is not None and task_thread.is_alive()
 
 
-def enqueue_task(command: str, chat_id: str, voice_stream: bool = False, language: str = "en", mode: str = "auto") -> tuple[int, dict[str, Any]]:
+def enqueue_task(command: str, chat_id: str, voice_stream: bool = False, language: str = "en", mode: str = "auto", incognito: bool = False) -> tuple[int, dict[str, Any]]:
     """Atomically accept one task so concurrent HTTP requests cannot overfill the worker."""
     from nova_agents.language import normalize_language
     language = normalize_language(language, default="en")
@@ -851,6 +879,7 @@ def enqueue_task(command: str, chat_id: str, voice_stream: bool = False, languag
             "cancel_event": cancel_event,
             "voice_stream": bool(voice_stream), "language": language,
             "agent_mode": resolved_mode,
+            "incognito": bool(incognito),
         })
         return 202, {"ok": True, "task_id": task_id, "status": "queued"}
 
@@ -952,21 +981,24 @@ def diagnostics_payload() -> dict[str, Any]:
         playwright_ok = importlib.util.find_spec("playwright") is not None
     except (ImportError, ValueError):
         playwright_ok = False
-    brave_candidates: list[Path] = []
-    for env_key in ("LOCALAPPDATA", "PROGRAMFILES", "PROGRAMFILES(X86)"):
-        base = os.environ.get(env_key)
-        if base:
-            brave_candidates.append(Path(base) / "BraveSoftware" / "Brave-Browser" / "Application" / "brave.exe")
-    configured_brave = os.environ.get("NOVA_BRAVE_EXECUTABLE")
-    if configured_brave:
-        brave_candidates.insert(0, Path(configured_brave).expanduser())
-    brave_path = next((item for item in brave_candidates if item.is_file()), None)
-    browser_available = bool(playwright_ok and brave_path)
+    detected_browsers = []
+    try:
+        import nova_browser_runtime
+        detected_browsers = [b.to_dict() for b in nova_browser_runtime.discover_browsers()]
+    except Exception:
+        detected_browsers = []
+    browser_available = bool(playwright_ok and detected_browsers)
+    browser_names = ", ".join(b["display_name"] for b in detected_browsers[:4])
     checks.append({
-        "id": "browser", "name": "Brave + Playwright",
+        "id": "browser", "name": "Browser Automation (Playwright)",
         "status": "available" if browser_available else "unavailable",
         "required_for": ["browser", "research"],
-        "detail": str(brave_path) if brave_path else ("Playwright installed but Brave executable was not found" if playwright_ok else "Playwright package is not installed"),
+        "detail": (
+            f"Detected: {browser_names}"
+            if browser_available
+            else ("Playwright installed but no compatible browser was found" if playwright_ok else "Playwright package is not installed")
+        ),
+        "browsers": detected_browsers,
     })
 
     voice_ok, voice_detail = _probe_http(VOICEBOX_BASE_URL, timeout=1.0)
@@ -1449,7 +1481,7 @@ class Handler(BaseHTTPRequestHandler):
         if allowed_origin:
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-NOVA-Token")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
         self.send_header("Access-Control-Max-Age", "600")
         self.end_headers()
@@ -1457,10 +1489,16 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(data)
 
     def _send_audio(self, status: int, data: bytes, content_type: str = "audio/wav") -> None:
+        self._send_bytes(status, data, content_type or "audio/wav")
+
+    def _send_bytes(self, status: int, data: bytes, content_type: str, filename: str | None = None, cache_control: str = "no-store") -> None:
         self.send_response(status)
-        self.send_header("Content-Type", content_type or "audio/wav")
+        self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", cache_control or "no-store")
+        if filename:
+            safe_fn = re.sub(r'["\r\n;\\/]+', "_", str(filename)).strip() or "export.bin"
+            self.send_header("Content-Disposition", f'attachment; filename="{safe_fn}"')
         origin = self.headers.get("Origin", "")
         try:
             parsed_origin = urlsplit(origin)
@@ -1473,7 +1511,7 @@ class Handler(BaseHTTPRequestHandler):
         if allowed_origin:
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-NOVA-Token")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
         self.end_headers()
         self.wfile.write(data)
@@ -1570,6 +1608,23 @@ class Handler(BaseHTTPRequestHandler):
                     "masked_api_key": masked_key,
                     "available_gemini_models": nova_models.AVAILABLE_GEMINI_MODELS,
                     "available_local_models": nova_models.AVAILABLE_LOCAL_MODELS,
+                    "ollama_models": nova_models.fetch_ollama_models(),
+                })
+            except Exception as exc:
+                self._send_json(500, {"ok": False, "error": str(exc)})
+            return
+
+        if route_path == "/api/settings/browser":
+            try:
+                import nova_browser_runtime
+                body = self._read_json()
+                saved = nova_browser_runtime.save_browser_settings(body if isinstance(body, dict) else {}, PROJECT_ROOT)
+                browsers = [b.to_dict() for b in nova_browser_runtime.discover_browsers(use_cache=False)]
+                self._send_json(200, {
+                    "ok": True,
+                    "settings": saved,
+                    "browsers": browsers,
+                    "last_error": nova_browser_runtime.get_last_browser_error(),
                 })
             except Exception as exc:
                 self._send_json(500, {"ok": False, "error": str(exc)})
@@ -1581,6 +1636,25 @@ class Handler(BaseHTTPRequestHandler):
                 "mode": _default_agent_mode,
                 "available_modes": ["auto", "browser", "desktop", "coder"],
             })
+            return
+
+        if route_path == "/api/settings/browser":
+            try:
+                import nova_browser_runtime
+                query = parse_qs(urlsplit(self.path).query)
+                force_refresh = str((query.get("refresh") or [""])[0]).strip() in {"1", "true"}
+                if force_refresh:
+                    nova_browser_runtime.invalidate_browser_cache()
+                browsers = [b.to_dict() for b in nova_browser_runtime.discover_browsers(use_cache=not force_refresh)]
+                settings = nova_browser_runtime.get_browser_settings(PROJECT_ROOT)
+                self._send_json(200, {
+                    "ok": True,
+                    "settings": settings,
+                    "browsers": browsers,
+                    "last_error": nova_browser_runtime.get_last_browser_error(),
+                })
+            except Exception as exc:
+                self._send_json(500, {"ok": False, "error": str(exc)})
             return
 
         if route_path == "/api/settings/coder-permissions":
@@ -1681,13 +1755,24 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json(200, {"ok": True, "chats": chats})
             return
 
+        if route_path == "/api/system/platform":
+            from nova_platform.os_adapter import get_platform_info
+            self._send_json(200, {"ok": True, **get_platform_info()})
+            return
+
         if route_path == "/api/health":
+            from nova_agents.security_helpers import probe_port_open
+            parsed_vb = urlsplit(VOICEBOX_BASE_URL)
+            vb_host = parsed_vb.hostname or "127.0.0.1"
+            vb_port = parsed_vb.port or (443 if parsed_vb.scheme == "https" else 80)
             self._send_json(
                 200,
                 {
                     "ok": True,
                     "service": "NOVA backend",
                     "application": {"name": APP_NAME, "version": APP_VERSION},
+                    "voicebox_reachable": probe_port_open(vb_host, vb_port),
+                    "frontend_dist_ready": (PROJECT_ROOT / "frontend" / "dist" / "index.html").is_file(),
                     "workerAlive": (
                         task_thread is not None
                         and task_thread.is_alive()
@@ -1696,10 +1781,102 @@ class Handler(BaseHTTPRequestHandler):
             )
             return
 
+        if route_path == "/api/auth/session":
+            from nova_agents.security_helpers import API_SESSION_TOKEN, check_local_request_security
+            allowed, st, msg = check_local_request_security("GET", route_path, self.headers)
+            if not allowed:
+                self._send_json(st, {"ok": False, "error": msg})
+                return
+            self._send_json(200, {"ok": True, "token": API_SESSION_TOKEN})
+            return
+
+        if route_path == "/remote":
+            try:
+                from nova_agents.power_tools import render_mobile_remote_html
+                html_bytes = render_mobile_remote_html().encode("utf-8")
+                self._send_bytes(200, html_bytes, "text/html; charset=utf-8")
+            except Exception as exc:
+                self._send_json(500, {"ok": False, "error": str(exc)})
+            return
+
+        if route_path.startswith("/api/preview/") and route_path != "/api/preview/info":
+            try:
+                from nova_agents.power_tools import serve_preview_file
+                rel = route_path.split("/api/preview/", 1)[1]
+                status, raw_bytes, mime = serve_preview_file(rel)
+                self._send_bytes(status, raw_bytes, mime)
+            except Exception as exc:
+                self._send_json(500, {"ok": False, "error": str(exc)})
+            return
+
+        try:
+            from nova_agents.power_tools import handle_power_tools_get
+            pt_res = handle_power_tools_get(route_path, parse_qs(urlsplit(self.path).query))
+            if pt_res is not None:
+                self._send_json(pt_res[0], pt_res[1])
+                return
+        except Exception as exc:
+            self._send_json(500, {"ok": False, "error": str(exc)})
+            return
+
+        try:
+            from nova_platform.router_api import handle_platform_delete
+            plat_del = handle_platform_delete(self.path.split("?", 1)[0])
+            if plat_del is not None:
+                self._send_json(plat_del[0], plat_del[1])
+                return
+        except Exception as exc:
+            self._send_json(500, {"ok": False, "error": str(exc)})
+            return
+
+        try:
+            import nova_desktop_features
+            feat_res = nova_desktop_features.handle_features_get(route_path)
+            if feat_res is not None:
+                self._send_json(feat_res[0], feat_res[1])
+                return
+            from nova_platform.router_api import handle_platform_get
+            plat_res = handle_platform_get(route_path)
+            if plat_res is not None:
+                self._send_json(plat_res[0], plat_res[1])
+                return
+        except Exception as exc:
+            self._send_json(500, {"ok": False, "error": str(exc)})
+            return
+
+        if not route_path.startswith("/api/"):
+            from nova_agents.security_helpers import serve_static_dist_file
+            static_res = serve_static_dist_file(route_path, PROJECT_ROOT / "frontend" / "dist")
+            if static_res is not None:
+                st_code, st_bytes, st_mime, st_cache = static_res
+                self._send_bytes(st_code, st_bytes, st_mime, cache_control=st_cache)
+                return
+
         self._send_json(404, {"ok": False, "error": "Not found"})
 
     def do_POST(self) -> None:
         route_path = self.path.split("?", 1)[0]
+        from nova_agents.security_helpers import check_local_request_security
+        allowed, sec_status, sec_msg = check_local_request_security("POST", route_path, getattr(self, "headers", {}))
+        if not allowed:
+            self._send_json(sec_status, {"ok": False, "error": sec_msg})
+            return
+
+        if route_path == "/api/settings/browser":
+            try:
+                import nova_browser_runtime
+                body = self._read_json()
+                saved = nova_browser_runtime.save_browser_settings(body if isinstance(body, dict) else {}, PROJECT_ROOT)
+                browsers = [b.to_dict() for b in nova_browser_runtime.discover_browsers(use_cache=False)]
+                self._send_json(200, {
+                    "ok": True,
+                    "settings": saved,
+                    "browsers": browsers,
+                    "last_error": nova_browser_runtime.get_last_browser_error(),
+                })
+            except Exception as exc:
+                self._send_json(500, {"ok": False, "error": str(exc)})
+            return
 
         if route_path == "/api/mode":
             global _default_agent_mode
@@ -1725,6 +1902,25 @@ class Handler(BaseHTTPRequestHandler):
                     "ok": False,
                     "error": f"Invalid mode '{target_mode}'. Choose from: auto, browser, desktop, coder",
                 })
+            return
+
+        if route_path == "/api/settings/browser":
+            try:
+                import nova_browser_runtime
+                query = parse_qs(urlsplit(self.path).query)
+                force_refresh = str((query.get("refresh") or [""])[0]).strip() in {"1", "true"}
+                if force_refresh:
+                    nova_browser_runtime.invalidate_browser_cache()
+                browsers = [b.to_dict() for b in nova_browser_runtime.discover_browsers(use_cache=not force_refresh)]
+                settings = nova_browser_runtime.get_browser_settings(PROJECT_ROOT)
+                self._send_json(200, {
+                    "ok": True,
+                    "settings": settings,
+                    "browsers": browsers,
+                    "last_error": nova_browser_runtime.get_last_browser_error(),
+                })
+            except Exception as exc:
+                self._send_json(500, {"ok": False, "error": str(exc)})
             return
 
         if route_path == "/api/settings/coder-permissions":
@@ -2153,6 +2349,7 @@ class Handler(BaseHTTPRequestHandler):
 
             command = str(body.get("command", "")).strip()
             chat_id = str(body.get("chat_id", "")).strip()
+            incognito = bool(body.get("incognito", False))
 
             if not command:
                 self._send_json(400, {"ok": False, "error": "Command is empty"})
@@ -2162,12 +2359,13 @@ class Handler(BaseHTTPRequestHandler):
                 self._send_json(400, {"ok": False, "error": "chat_id is required so NOVA can save its reply"})
                 return
 
-            with _chat_lock:
-                chats = load_chats()
-                chat_exists = any(str(item.get("id")) == chat_id for item in chats)
-            if not chat_exists:
-                self._send_json(404, {"ok": False, "error": "Conversation not found. Start a new chat and retry."})
-                return
+            if not incognito:
+                with _chat_lock:
+                    chats = load_chats()
+                    chat_exists = any(str(item.get("id")) == chat_id for item in chats)
+                if not chat_exists:
+                    self._send_json(404, {"ok": False, "error": "Conversation not found. Start a new chat and retry."})
+                    return
 
             mode = str(body.get("mode") or body.get("agent_mode") or _default_agent_mode or "auto").strip().lower()
             if mode == "computer":
@@ -2180,6 +2378,7 @@ class Handler(BaseHTTPRequestHandler):
                 voice_stream=bool(body.get("voice_stream", False)),
                 language=str(body.get("language") or "en"),
                 mode=mode,
+                incognito=incognito,
             )
             self._send_json(status, payload)
             return
@@ -2310,9 +2509,95 @@ class Handler(BaseHTTPRequestHandler):
                 )
             return
 
+        if route_path == "/api/chats/export":
+            try:
+                body = self._read_json()
+                fmt = str(body.get("format") or "pdf").strip().lower()
+                chat_obj = body.get("chat")
+                if not isinstance(chat_obj, dict):
+                    cid = str(body.get("chat_id") or "").strip()
+                    with _chat_lock:
+                        chats = load_chats()
+                        chat_obj = next((c for c in chats if str(c.get("id")) == cid), None)
+                if not isinstance(chat_obj, dict):
+                    self._send_json(404, {"ok": False, "error": "Chat not found for export"})
+                    return
+                from nova_agents.power_tools import export_chat_bytes
+                raw_bytes, mime, filename = export_chat_bytes(chat_obj, fmt=fmt)
+                self._send_bytes(200, raw_bytes, mime, filename=filename)
+            except Exception as exc:
+                self._send_json(500, {"ok": False, "error": str(exc)})
+            return
+
+        if route_path == "/api/remote/command":
+            try:
+                body = self._read_json()
+                from nova_agents.power_tools import get_remote_lockout_remaining, verify_remote_pin
+                lock_rem = get_remote_lockout_remaining()
+                if lock_rem > 0:
+                    self._send_json(429, {"ok": False, "error": f"Too many failed PIN attempts. Retry in {lock_rem}s."})
+                    return
+                if not verify_remote_pin(str(body.get("pin") or "")):
+                    rem_after = get_remote_lockout_remaining()
+                    if rem_after > 0:
+                        self._send_json(429, {"ok": False, "error": f"PIN locked for {rem_after}s after repeated failures."})
+                    else:
+                        self._send_json(401, {"ok": False, "error": "Invalid pairing PIN"})
+                    return
+                if body.get("system_action"):
+                    import nova_desktop_features
+                    res = nova_desktop_features.execute_system_action(str(body["system_action"]))
+                    self._send_json(200, res)
+                    return
+                cmd = str(body.get("command") or "").strip()
+                if not cmd:
+                    self._send_json(400, {"ok": False, "error": "command is required"})
+                    return
+                with _chat_lock:
+                    chats = load_chats()
+                    cid = str(chats[0]["id"]) if chats else "remote-session"
+                status, payload = enqueue_task(cmd, cid, mode="auto", incognito=(cid == "remote-session"))
+                self._send_json(status, payload)
+            except Exception as exc:
+                self._send_json(500, {"ok": False, "error": str(exc)})
+            return
+
+        try:
+            try:
+                shared_body = self._read_json()
+            except Exception:
+                shared_body = {}
+            shared_dict = shared_body if isinstance(shared_body, dict) else {}
+
+            from nova_agents.power_tools import handle_power_tools_post
+            pt_res = handle_power_tools_post(route_path, shared_dict)
+            if pt_res is not None:
+                self._send_json(pt_res[0], pt_res[1])
+                return
+
+            import nova_desktop_features
+            feat_res = nova_desktop_features.handle_features_post(route_path, shared_dict)
+            if feat_res is not None:
+                self._send_json(feat_res[0], feat_res[1])
+                return
+
+            from nova_platform.router_api import handle_platform_post
+            plat_res = handle_platform_post(route_path, shared_dict)
+            if plat_res is not None:
+                self._send_json(plat_res[0], plat_res[1])
+                return
+        except Exception as exc:
+            self._send_json(500, {"ok": False, "error": str(exc)})
+            return
         self._send_json(404, {"ok": False, "error": "Not found"})
 
     def do_DELETE(self) -> None:
+        route_path_sec = self.path.split("?", 1)[0]
+        from nova_agents.security_helpers import check_local_request_security
+        allowed, sec_status, sec_msg = check_local_request_security("DELETE", route_path_sec, getattr(self, "headers", {}))
+        if not allowed:
+            self._send_json(sec_status, {"ok": False, "error": sec_msg})
+            return
         if self.path.startswith("/api/memory/conversation"):
             query = parse_qs(urlsplit(self.path).query)
             chat_id = str((query.get("chat_id") or [""])[0]).strip()
@@ -2346,6 +2631,35 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as exc:
                 self._send_json(500, {"ok": False, "error": str(exc)})
             return
+        try:
+            from nova_agents.power_tools import handle_power_tools_delete
+            pt_res = handle_power_tools_delete(self.path.split("?", 1)[0])
+            if pt_res is not None:
+                self._send_json(pt_res[0], pt_res[1])
+                return
+        except Exception as exc:
+            self._send_json(500, {"ok": False, "error": str(exc)})
+            return
+
+        try:
+            from nova_platform.router_api import handle_platform_delete
+            plat_del = handle_platform_delete(self.path.split("?", 1)[0])
+            if plat_del is not None:
+                self._send_json(plat_del[0], plat_del[1])
+                return
+        except Exception as exc:
+            self._send_json(500, {"ok": False, "error": str(exc)})
+            return
+
+        try:
+            import nova_desktop_features
+            feat_res = nova_desktop_features.handle_features_delete(self.path.split("?", 1)[0])
+            if feat_res is not None:
+                self._send_json(feat_res[0], feat_res[1])
+                return
+        except Exception as exc:
+            self._send_json(500, {"ok": False, "error": str(exc)})
+            return
         self._send_json(404, {"ok": False, "error": "Not found"})
 
     def log_message(self, format: str, *args: Any) -> None:
@@ -2366,6 +2680,13 @@ def ensure_runtime_environment() -> None:
 def main() -> None:
     global _worker_shutdown
     ensure_runtime_environment()
+    try:
+        import nova_desktop_features
+        nova_desktop_features.start_background_monitors()
+        from nova_platform.connectors_watch import start_platform_daemon
+        start_platform_daemon()
+    except Exception as exc:
+        print(f"[NOVA INIT] Desktop features monitor: {exc}")
 
     print("=" * 60)
     print("NOVA BACKEND")

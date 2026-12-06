@@ -1,0 +1,163 @@
+.nova-preview-sandbox {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 50%;
+  z-index: 9500;
+  display: flex;
+  flex-direction: column;
+  background: rgba(248, 250, 249, 0.94);
+  backdrop-filter: blur(26px) saturate(165%);
+  -webkit-backdrop-filter: blur(26px) saturate(165%);
+  border-left: 1px solid rgba(88, 119, 108, 0.25);
+  box-shadow: -16px 0 42px rgba(0, 0, 0, 0.22);
+  transition: width 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.app.is-desktop-app .nova-preview-sandbox { top: 36px; }
+
+.nova-preview-sandbox.is-compact { width: 35%; }
+.nova-preview-sandbox.is-half { width: 50%; }
+.nova-preview-sandbox.is-wide { width: 70%; }
+.nova-preview-sandbox.is-full { width: 100%; border-left: none; }
+
+.app.dark-mode .nova-preview-sandbox {
+  background: rgba(15, 20, 26, 0.95);
+  border-left-color: rgba(255, 255, 255, 0.14);
+  box-shadow: -18px 0 48px rgba(0, 0, 0, 0.55);
+}
+
+.nova-preview-resizer {
+  position: absolute;
+  left: -4px;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: ew-resize;
+  z-index: 5;
+}
+
+.nova-preview-resizer:hover {
+  background: rgba(88, 119, 108, 0.35);
+}
+
+.nova-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(120, 140, 130, 0.18);
+  flex-wrap: wrap;
+}
+
+.nova-preview-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+}
+
+.nova-preview-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2ea043;
+  box-shadow: 0 0 8px rgba(46, 160, 67, 0.6);
+}
+
+.nova-preview-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nova-preview-sizes {
+  display: inline-flex;
+  background: rgba(120, 140, 130, 0.12);
+  border-radius: 9px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.nova-preview-sizes button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+  opacity: 0.72;
+}
+
+.nova-preview-sizes button.active {
+  background: var(--accent, #58776c);
+  color: #fff;
+  opacity: 1;
+}
+
+.nova-preview-btn {
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(120, 140, 130, 0.25);
+  background: rgba(120, 140, 130, 0.1);
+  color: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.nova-preview-btn.is-close {
+  font-size: 15px;
+  padding: 2px 9px;
+}
+
+.nova-preview-iframe {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: #fff;
+}
+
+.nova-chat-top-cta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 8px 16px 4px;
+}
+
+.nova-live-preview-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--nova-accent-light, rgba(88, 119, 108, 0.4));
+  background: var(--nova-accent-soft, rgba(88, 119, 108, 0.14));
+  color: var(--nova-accent-primary, #58776c);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nova-live-preview-cta:hover {
+  background: var(--nova-accent-primary, #58776c);
+  color: #fff;
+}
+
+@media (max-width: 768px) {
+  .nova-preview-sandbox,
+  .nova-preview-sandbox.is-compact,
+  .nova-preview-sandbox.is-half,
+  .nova-preview-sandbox.is-wide,
+  .nova-preview-sandbox.is-full {
+    width: 100% !important;
+    border-left: none;
+  }
+}

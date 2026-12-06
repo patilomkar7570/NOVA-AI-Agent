@@ -340,8 +340,136 @@ class BrowserAgent:
 
 
     @staticmethod
-    def _final_answer(output: str) -> str:
-        """Prefer the browser planner's explicit ANSWER, then its last action result."""
+    def _extract_site_and_query(raw_url: str) -> tuple[str, str]:
+        from urllib.parse import urlsplit, parse_qs, unquote_plus
+
+        parsed = urlsplit(raw_url)
+        domain = (parsed.hostname or "").lower().removeprefix("www.").removeprefix("en.").removeprefix("m.")
+        domain_names = {
+            "youtube.com": "YouTube",
+            "youtu.be": "YouTube",
+            "github.com": "GitHub",
+            "reddit.com": "Reddit",
+            "twitter.com": "X",
+            "x.com": "X",
+            "wikipedia.org": "Wikipedia",
+            "amazon.com": "Amazon",
+            "amazon.in": "Amazon",
+            "netflix.com": "Netflix",
+            "discord.com": "Discord",
+            "whatsapp.com": "WhatsApp",
+            "google.com": "Google",
+            "bing.com": "Bing",
+            "duckduckgo.com": "DuckDuckGo",
+            "spotify.com": "Spotify",
+            "instagram.com": "Instagram",
+            "linkedin.com": "LinkedIn",
+        }
+        site_name = domain_names.get(domain) or (domain.split(".")[0].capitalize() if domain else "the page")
+
+        qs = parse_qs(parsed.query)
+        query = ""
+        for key in ("search_query", "q", "query", "k", "p", "text", "s"):
+            vals = qs.get(key)
+            if vals and vals[0].strip():
+                query = unquote_plus(vals[0]).strip()
+                break
+
+        if not query and "youtube.com" in domain and parsed.path.startswith("/@"):
+            query = parsed.path.lstrip("/@").strip()
+        elif not query and "wikipedia.org" in domain and parsed.path.startswith("/wiki/"):
+            query = unquote_plus(parsed.path[len("/wiki/"):]).replace("_", " ").strip()
+
+        return site_name, query
+
+    @staticmethod
+    def _pick_varied_response(category: str, **kwargs: str) -> str:
+        import random
+
+        templates: dict[str, list[str]] = {
+            "open_site": [
+                "{site} opened.",
+                "I opened {site}.",
+                "{site} tab is live.",
+                "{site} is live.",
+                "{site} is up and ready.",
+                "Loaded {site} for you.",
+                "{site} is now open.",
+                "Brought up {site}.",
+                "You're on {site} now.",
+                "{site} is ready to go.",
+                "Opened {site} in the browser.",
+                "Navigated to {site}.",
+            ],
+            "search_site": [
+                'Searched "{query}" on {site}.',
+                'I searched {site} for "{query}".',
+                '{site} results for "{query}" are live.',
+                'Looked up "{query}" on {site}.',
+                'Showing {site} results for "{query}".',
+                '"{query}" search is up on {site}.',
+                'Pulled up "{query}" on {site}.',
+                'Here are the {site} results for "{query}".',
+                'Found results for "{query}" on {site}.',
+                '{site} search for "{query}" is ready.',
+                'Done — searched "{query}" on {site}.',
+                'Your {site} search for "{query}" is live.',
+            ],
+            "click": [
+                "Clicked {target}.",
+                "I clicked {target}.",
+                "Selected {target} on the page.",
+                "Tapped {target}.",
+                "Triggered {target}.",
+                "{target} has been clicked.",
+                "Pressed {target} for you.",
+                "Activated {target}.",
+                "Opened {target}.",
+                "Done — clicked {target}.",
+            ],
+            "type_submit": [
+                'Entered "{text}" on the page.',
+                'Typed "{text}" for you.',
+                'Submitted "{text}".',
+                'I typed "{text}" and sent it.',
+                'Filled in "{text}".',
+                'Input "{text}" is in.',
+                'Done — entered "{text}".',
+                'Sent "{text}" to the page.',
+                'Put "{text}" into the field.',
+                'Updated the field with "{text}".',
+            ],
+            "scroll": [
+                "Scrolled {direction} on the page.",
+                "Moved {direction} through the page.",
+                "I scrolled {direction} for you.",
+                "Page scrolled {direction}.",
+                "Shifted the view {direction}.",
+                "Done — scrolled {direction}.",
+                "Scrolled further {direction}.",
+                "Brought more content into view ({direction}).",
+                "Advanced {direction} on the page.",
+                "View moved {direction}.",
+            ],
+            "action_done": [
+                "Done — {action}.",
+                "Completed: {action}.",
+                "Finished: {action}.",
+                "All set — {action}.",
+                "Took care of that: {action}.",
+                "Action complete: {action}.",
+                "Wrapped up: {action}.",
+                "Executed: {action}.",
+                "Sorted: {action}.",
+                "Ready — {action}.",
+            ],
+        }
+        pool = templates.get(category, templates["action_done"])
+        return random.choice(pool).format(**kwargs)
+
+    @staticmethod
+    def _final_answer(output: str, command: str = "") -> str:
+        """Prefer the browser planner's explicit ANSWER, then format its last action dynamically."""
         answer_match = re.search(
             r"📌\s*ANSWER\s*\n(.*?)(?=\n\s*🎉\s*Task complete|\Z)",
             output,
@@ -359,32 +487,55 @@ class BrowserAgent:
         ]
         if action_results:
             last = action_results[-1].strip()
-            # Clean up URLs for natural voice/chat feedback when URL is raw
-            url_match = re.search(r"^Opened\s+(https?://[^\s]+)$", last, re.I)
+            cmd_clean = (command or "").strip()
+
+            # Check for raw URL open/navigation (e.g. "Opened https://..." or "Opened URL: https://...")
+            url_match = re.search(r"^Opened(?:\s+URL:)?\s+(https?://[^\s]+)$", last, re.I)
             if url_match:
-                from urllib.parse import urlsplit, parse_qs
-                parsed = urlsplit(url_match.group(1))
-                domain = (parsed.hostname or "").lower().removeprefix("www.").removeprefix("en.").removeprefix("m.")
-                if "google." in domain and parsed.path.startswith("/search"):
-                    qs = parse_qs(parsed.query)
-                    q = (qs.get("q") or [""])[0]
-                    clean_term = q.replace("+", " ").strip()
-                    return f"### Web Search: {clean_term}\n\nOpened search results for **{clean_term}**. Top findings and live links are displayed on screen." if clean_term else "Searched Google and displayed top results."
-                domain_names = {
-                    "youtube.com": "YouTube",
-                    "github.com": "GitHub",
-                    "reddit.com": "Reddit",
-                    "twitter.com": "X",
-                    "x.com": "X",
-                    "wikipedia.org": "Wikipedia",
-                    "amazon.com": "Amazon",
-                    "netflix.com": "Netflix",
-                    "discord.com": "Discord",
-                    "whatsapp.com": "WhatsApp",
-                }
-                site_name = domain_names.get(domain) or (domain.split(".")[0].capitalize() if domain else "page")
-                return f"Opened {site_name}."
-            return "Done — " + last
+                # Preserve exact legacy format when called without command for Opened URL:
+                if not cmd_clean and last.lower().startswith("opened url:"):
+                    return "Done — " + last
+                site_name, query = BrowserAgent._extract_site_and_query(url_match.group(1))
+                if query:
+                    return BrowserAgent._pick_varied_response("search_site", site=site_name, query=query)
+                # If the user's command was explicitly a search (e.g. "search MrBeast"), reflect that
+                search_cmd = re.match(r"^(?:search|find|look\s+up|google|play)\s+(?:for\s+)?(.+)$", cmd_clean, re.I)
+                if search_cmd:
+                    q_text = search_cmd.group(1).strip().strip('"\'')
+                    if q_text:
+                        return BrowserAgent._pick_varied_response("search_site", site=site_name, query=q_text)
+                return BrowserAgent._pick_varied_response("open_site", site=site_name)
+
+            # Check for explicit search action reported in output
+            search_match = re.match(r"^(?:Searched|Search(?:ed)?\s+(?:for|on)?)\s+(.+)$", last, re.I)
+            if search_match:
+                term = search_match.group(1).strip().strip('"\'')
+                return BrowserAgent._pick_varied_response("search_site", site="the browser", query=term)
+
+            # Check for click action
+            click_match = re.match(r"^Clicked\s+(.+)$", last, re.I)
+            if click_match:
+                target = click_match.group(1).strip().rstrip(".")
+                return BrowserAgent._pick_varied_response("click", target=target)
+
+            # Check for typing / filling input
+            type_match = re.match(r"^(?:Typed|Entered|Filled(?:\s+in)?)\s+(.+)$", last, re.I)
+            if type_match:
+                typed_text = type_match.group(1).strip().strip('"\'').rstrip(".")
+                if cmd_clean:
+                    search_cmd = re.match(r"^(?:search|find|look\s+up)\s+(?:for\s+)?(.+)$", cmd_clean, re.I)
+                    if search_cmd:
+                        return BrowserAgent._pick_varied_response("search_site", site="the page", query=search_cmd.group(1).strip())
+                return BrowserAgent._pick_varied_response("type_submit", text=typed_text)
+
+            # Check for scroll action
+            scroll_match = re.match(r"^Scrolled\s+(up|down|left|right|to\s+.+)$", last, re.I)
+            if scroll_match:
+                return BrowserAgent._pick_varied_response("scroll", direction=scroll_match.group(1).lower())
+
+            if not cmd_clean:
+                return "Done — " + last
+            return BrowserAgent._pick_varied_response("action_done", action=last.rstrip("."))
         return "The browser task finished, but the page did not provide a separate answer."
 
     def execute(self, request: TaskRequest) -> AgentResult:
@@ -539,7 +690,7 @@ class BrowserAgent:
                 result.status = "completed"
                 orig_cmd = str(request.context.get("original_command") or request.command)
                 wants_info = self._is_informational_request(orig_cmd)
-                final_ans = self._final_answer(output)
+                final_ans = self._final_answer(output, command=orig_cmd)
 
                 if "📌 ANSWER" in output and final_ans:
                     result.message = final_ans
@@ -584,11 +735,13 @@ class BrowserAgent:
                         )
             elif any(marker in output for marker in ("❌", "⚠️ Maximum actions reached", "Maximum replans reached")):
                 result.status = "partial"
-                result.message = "I made partial progress. " + self._final_answer(output)
+                orig_cmd = str(request.context.get("original_command") or request.command)
+                result.message = "I made partial progress. " + self._final_answer(output, command=orig_cmd)
                 result.errors.append("The browser task did not reach an explicit completion step.")
             else:
                 result.status = "partial"
-                result.message = self._final_answer(output)
+                orig_cmd = str(request.context.get("original_command") or request.command)
+                result.message = self._final_answer(output, command=orig_cmd)
         except Exception as exc:
             result.errors.append(str(exc))
             result.message = f"I couldn't complete that browser action.\n\nDetails: {exc}"

@@ -8,7 +8,10 @@ from __future__ import annotations
 import os
 import re
 import subprocess
-import winreg
+try:
+    import winreg
+except ImportError:
+    winreg = None
 from typing import Any
 
 

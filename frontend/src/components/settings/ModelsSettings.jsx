@@ -1,14 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 
-export default function ModelsSettings({ agentMode, onSelectMode }) {
+export default function ModelsSettings() {
   const [modelSettings, setModelSettings] = useState(null);
   const [availableGemini, setAvailableGemini] = useState([]);
   const [availableLocal, setAvailableLocal] = useState([]);
+  const [ollamaModels, setOllamaModels] = useState([]);
   const [apiKeyInput, setApiKeyInput] = useState('');
   const [showApiKey, setShowApiKey] = useState(false);
   const [testStatus, setTestStatus] = useState(null); // { state: 'testing' | 'success' | 'error', message: '' }
   const [saveStatus, setSaveStatus] = useState(null); // { state: 'saving' | 'saved' | 'error', message: '' }
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
   const [coderPerms, setCoderPerms] = useState({
     current_stage: 'necessary',
     available_stages: [
@@ -33,15 +34,20 @@ export default function ModelsSettings({ agentMode, onSelectMode }) {
     ],
   });
   const [coderPermStatus, setCoderPermStatus] = useState(null);
+  const [browserSettings, setBrowserSettings] = useState({ preferred_browser: 'auto', auto_select: true, allow_fallback: true });
+  const [detectedBrowsers, setDetectedBrowsers] = useState([]);
+  const [browserError, setBrowserError] = useState('');
+  const [browserRefreshing, setBrowserRefreshing] = useState(false);
 
   // Fetch model settings and coder permissions on mount
   useEffect(() => {
     let active = true;
     async function loadSettings() {
       try {
-        const [modelsRes, permsRes] = await Promise.all([
+        const [modelsRes, permsRes, browserRes] = await Promise.all([
           fetch('http://127.0.0.1:8000/api/settings/models').catch(() => null),
           fetch('http://127.0.0.1:8000/api/settings/coder-permissions').catch(() => null),
+          fetch('http://127.0.0.1:8000/api/settings/browser').catch(() => null),
         ]);
         if (active && modelsRes && modelsRes.ok) {
           const data = await modelsRes.json();
@@ -49,6 +55,7 @@ export default function ModelsSettings({ agentMode, onSelectMode }) {
             setModelSettings(data.settings);
             setAvailableGemini(data.available_gemini_models || []);
             setAvailableLocal(data.available_local_models || []);
+          setOllamaModels(data.ollama_models || []);
             setApiKeyInput(data.settings?.gemini_api_key || '');
           }
         }
@@ -56,6 +63,14 @@ export default function ModelsSettings({ agentMode, onSelectMode }) {
           const pData = await permsRes.json();
           if (pData.ok) {
             setCoderPerms(pData);
+          }
+        }
+        if (active && browserRes && browserRes.ok) {
+          const bData = await browserRes.json();
+          if (bData.ok) {
+            setBrowserSettings(bData.settings || { preferred_browser: 'auto', auto_select: true, allow_fallback: true });
+            setDetectedBrowsers(bData.browsers || []);
+            setBrowserError(bData.last_error || '');
           }
         }
       } catch (err) {
@@ -67,6 +82,42 @@ export default function ModelsSettings({ agentMode, onSelectMode }) {
     loadSettings();
     return () => { active = false; };
   }, []);
+
+  const handleSaveBrowserSettings = async (patch) => {
+    const next = { ...browserSettings, ...patch };
+    setBrowserSettings(next);
+    try {
+      const res = await fetch('http://127.0.0.1:8000/api/settings/browser', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(next),
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        setBrowserSettings(data.settings);
+        setDetectedBrowsers(data.browsers || []);
+        setBrowserError(data.last_error || '');
+      }
+    } catch {
+      // ignore network error
+    }
+  };
+
+  const handleRefreshBrowsers = async () => {
+    setBrowserRefreshing(true);
+    try {
+      const res = await fetch('http://127.0.0.1:8000/api/settings/browser?refresh=1');
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        setDetectedBrowsers(data.browsers || []);
+        setBrowserError(data.last_error || '');
+      }
+    } catch {
+      // ignore
+    } finally {
+      setBrowserRefreshing(false);
+    }
+  };
 
   const handleSelectCoderStage = async (stageId) => {
     setCoderPermStatus({ state: 'saving', message: 'Updating permission stage…' });
@@ -220,8 +271,9 @@ export default function ModelsSettings({ agentMode, onSelectMode }) {
                     fontSize: '11px',
                     padding: '2px 7px',
                     borderRadius: '4px',
-                    background: isSelected ? 'rgba(200, 150, 88, 0.25)' : 'rgba(255, 255, 255, 0.08)',
-                    color: isSelected ? '#c89658' : 'rgba(255, 255, 255, 0.6)',
+                    background: isSelected ? 'rgba(200, 150, 88, 0.25)' : 'rgba(120, 140, 130, 0.14)',
+                    color: isSelected ? '#c89658' : 'inherit',
+                    opacity: isSelected ? 1 : 0.78,
                     fontWeight: 600,
                   }}>
                     {isSelected ? '✓ ' + stage.tag : stage.tag}
@@ -247,8 +299,13 @@ export default function ModelsSettings({ agentMode, onSelectMode }) {
           <span className="settings-card-label">CLOUD INFERENCE</span>
           <h2>Google Gemini API Key</h2>
           <p>
-            Connect Google Gemini for high-speed cloud reasoning and multimodal perception.
+            Connect Google Gemini for high-speed cloud reasoning, Imagen visuals, and complex full-stack coding.
           </p>
+          {!apiKeyInput.trim() && (
+            <p style={{ marginTop: '6px', color: '#c89658', fontWeight: 600 }}>
+              Local CPU fallback active: NOVA is using local Qwen models. Add a free/paid Gemini API key for 5–10x faster complex code & cloud visuals.
+            </p>
+          )}
         </div>
 
         <div className="settings-gemini-controls">
@@ -445,6 +502,131 @@ export default function ModelsSettings({ agentMode, onSelectMode }) {
           >
             {saveStatus?.state === 'saving' ? 'Saving…' : 'Save All Model Settings'}
           </button>
+        </div>
+      </section>
+
+      {/* 4. BROWSER-AGNOSTIC AUTOMATION SETTINGS */}
+      <section className="settings-card" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '12px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+          <div className="settings-card-copy">
+            <span className="settings-card-label">BROWSER AUTOMATION</span>
+            <h2>Multi-Browser Compatibility</h2>
+            <p>
+              NOVA automatically detects compatible Chromium (Edge, Chrome, Brave, Opera, Vivaldi) and Firefox browsers installed on this PC.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="settings-secondary-button"
+            onClick={() => void handleRefreshBrowsers()}
+            disabled={browserRefreshing}
+          >
+            {browserRefreshing ? 'Scanning…' : 'Refresh Browsers'}
+          </button>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+          <div>
+            <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '6px' }}>Preferred Browser</label>
+            <select
+              className="settings-model-select"
+              value={browserSettings.preferred_browser || 'auto'}
+              onChange={(e) => void handleSaveBrowserSettings({ preferred_browser: e.target.value, auto_select: e.target.value === 'auto' })}
+              aria-label="Preferred Browser"
+            >
+              <option value="auto">Auto (System Default + Fallback)</option>
+              {detectedBrowsers.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.display_name} ({b.family})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '12.5px', cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={Boolean(browserSettings.allow_fallback)}
+              onChange={(e) => void handleSaveBrowserSettings({ allow_fallback: e.target.checked })}
+            />
+            <span>Allow automatic fallback to another compatible browser if preferred fails</span>
+          </label>
+        </div>
+
+        {detectedBrowsers.length > 0 ? (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            {detectedBrowsers.map((b) => (
+              <span
+                key={b.id}
+                style={{
+                  fontSize: '11.5px',
+                  padding: '4px 10px',
+                  borderRadius: '999px',
+                  border: '1px solid rgba(120, 140, 130, 0.25)',
+                  background: 'rgba(120, 140, 130, 0.08)',
+                }}
+                title={b.executable_path}
+              >
+                {b.display_name} · {b.family}
+              </span>
+            ))}
+          </div>
+        ) : (
+          <small style={{ color: '#ef4444' }}>No compatible browsers detected. Install Edge, Chrome, Brave, Opera, Vivaldi, or Firefox.</small>
+        )}
+
+        {browserError && (
+          <small style={{ color: '#ef4444' }}>Last browser notice: {browserError}</small>
+        )}
+      </section>
+
+      <section className="settings-card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <div className="settings-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+          <div>
+            <h3>Specialist Agent Ollama Models</h3>
+            <p className="settings-card-desc">
+              Assign specific local Ollama models to each specialist agent (Browser and Desktop agents are excluded).
+            </p>
+          </div>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+          {[
+            { id: 'coder', label: 'Coder Agent (Code, Websites & Apps)' },
+            { id: 'chat', label: 'Chat Agent (Conversation & Synthesis)' },
+            { id: 'research', label: 'Research Agent (Topic & Web Synthesis)' },
+            { id: 'reaction', label: 'Reaction Agent (Quick Persona Replies)' },
+          ].map((sp) => {
+            const currentVal = modelSettings?.specialist_models?.[sp.id] || (sp.id === 'coder' ? 'qwen2.5-coder:7b' : '');
+            return (
+              <div key={sp.id}>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '6px' }}>{sp.label}</label>
+                <select
+                  className="settings-model-select"
+                  value={currentVal}
+                  aria-label={sp.label}
+                  onChange={async (e) => {
+                    const nextVal = e.target.value;
+                    const nextSpecialists = { ...(modelSettings?.specialist_models || {}), [sp.id]: nextVal };
+                    setModelSettings((prev) => ({ ...(prev || {}), specialist_models: nextSpecialists }));
+                    try {
+                      await fetch('/api/settings/models', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ specialist_models: nextSpecialists }),
+                      });
+                    } catch {
+                      // ignore transient save error
+                    }
+                  }}
+                >
+                  <option value="">Default (Use Role Model)</option>
+                  {Array.from(new Set([...(ollamaModels || []), ...(currentVal ? [currentVal] : [])])).map((m) => (
+                    <option key={m} value={m}>{m}</option>
+                  ))}
+                </select>
+              </div>
+            );
+          })}
         </div>
       </section>
     </div>

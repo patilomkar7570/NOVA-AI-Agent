@@ -26,7 +26,7 @@ _AGENT_PROFILES: tuple[dict[str, Any], ...] = (
     {
         "id": "browser",
         "name": "Browser Agent",
-        "description": "Controls the dedicated Brave browser through the shared Playwright worker.",
+        "description": "Controls the user's or NOVA-managed browser through the shared Playwright worker.",
         "category": "browser-automation",
         "execution": "playwright",
         "enabled": True,

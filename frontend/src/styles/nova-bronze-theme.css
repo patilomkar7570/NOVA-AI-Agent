@@ -92,43 +92,53 @@
 }
 
 /* ========================================================================== */
-/* 2. SIDEBAR REFINEMENT IN BRONZE THEME                                      */
+/* 2. SIDEBAR REFINEMENT IN BRONZE THEME — LIQUID SPATIAL SLAB                */
 /* ========================================================================== */
 
 .app[data-accent-theme="bronze"] .sidebar {
-  background: #efebe1 !important;
-  border-right: 1px solid #e5e0d5 !important;
+  background: rgba(239, 235, 225, 0.82) !important;
+  backdrop-filter: blur(24px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
+  border-right: 1px solid rgba(166, 139, 100, 0.24) !important;
+  box-shadow: 4px 0 24px -6px rgba(166, 139, 100, 0.08) !important;
 }
 
 .app[data-accent-theme="bronze"].dark-mode .sidebar {
-  background: #222320 !important;
-  border-right: 1px solid #2c2d2a !important;
+  background: rgba(34, 35, 32, 0.82) !important;
+  backdrop-filter: blur(24px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
+  border-right: 1px solid rgba(166, 139, 100, 0.28) !important;
+  box-shadow: 4px 0 24px -6px rgba(0, 0, 0, 0.45) !important;
 }
 
 .app[data-accent-theme="bronze"] .sidebar-top,
 .app[data-accent-theme="bronze"] .sidebar-bottom {
-  border-color: #e5e0d5 !important;
+  border-color: rgba(166, 139, 100, 0.2) !important;
 }
 
 .app[data-accent-theme="bronze"].dark-mode .sidebar-top,
 .app[data-accent-theme="bronze"].dark-mode .sidebar-bottom {
-  border-color: #2c2d2a !important;
+  border-color: rgba(166, 139, 100, 0.25) !important;
 }
 
 .app[data-accent-theme="bronze"] .sidebar-chat-item.active {
-  background: #fffefa !important;
-  border-color: #e5e0d5 !important;
+  background: rgba(255, 254, 250, 0.88) !important;
+  backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(166, 139, 100, 0.35) !important;
+  box-shadow: 0 2px 10px -2px rgba(166, 139, 100, 0.15), inset 0 1px 1px rgba(255, 255, 255, 0.9) !important;
   color: #20201d !important;
 }
 
 .app[data-accent-theme="bronze"].dark-mode .sidebar-chat-item.active {
-  background: #282925 !important;
-  border-color: #2c2d2a !important;
+  background: rgba(44, 45, 41, 0.85) !important;
+  backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(166, 139, 100, 0.4) !important;
+  box-shadow: 0 4px 14px -2px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.14) !important;
   color: #f7f4ec !important;
 }
 
 /* ========================================================================== */
-/* 3. PROMPT BAR (TASK-BOX) IN BRONZE THEME                                   */
+/* 3. PROMPT BAR (TASK-BOX) IN BRONZE THEME — LIQUID GLASS ISLAND             */
 /* ========================================================================== */
 
 .app[data-accent-theme="bronze"] .hero {
@@ -150,15 +160,49 @@
   align-items: center !important;
   border-radius: 999px !important;
   padding: 8px 10px 8px 22px !important;
-  background: #fffefa !important;
-  border: 1px solid #e5e0d5 !important;
-  box-shadow: 0 4px 24px -4px rgba(32, 32, 29, 0.08) !important;
+  background: rgba(255, 254, 250, 0.78) !important;
+  backdrop-filter: blur(28px) saturate(180%) contrast(105%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(180%) contrast(105%) !important;
+  border: 1px solid rgba(166, 139, 100, 0.38) !important;
+  box-shadow: 
+    0 8px 32px -4px rgba(166, 139, 100, 0.18),
+    0 2px 8px -2px rgba(32, 32, 29, 0.06),
+    inset 0 1px 1.5px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 2px 0 rgba(166, 139, 100, 0.2) !important;
+  transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.app[data-accent-theme="bronze"] .task-box:focus-within {
+  border-color: rgba(166, 139, 100, 0.8) !important;
+  box-shadow: 
+    0 12px 38px -4px rgba(166, 139, 100, 0.28),
+    0 0 0 2px rgba(166, 139, 100, 0.22),
+    inset 0 1px 1.5px 0 rgba(255, 255, 255, 0.98),
+    inset 0 -1px 2px 0 rgba(166, 139, 100, 0.28) !important;
+  transform: translateY(-1px) !important;
 }
 
 .app[data-accent-theme="bronze"].dark-mode .task-box {
-  background: #282925 !important;
-  border: 1px solid #2c2d2a !important;
-  box-shadow: 0 6px 28px -4px rgba(0, 0, 0, 0.45) !important;
+  background: rgba(40, 41, 37, 0.78) !important;
+  backdrop-filter: blur(28px) saturate(180%) contrast(105%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(180%) contrast(105%) !important;
+  border: 1px solid rgba(166, 139, 100, 0.42) !important;
+  box-shadow: 
+    0 10px 36px -4px rgba(0, 0, 0, 0.6),
+    0 0 20px -2px rgba(166, 139, 100, 0.18),
+    inset 0 1px 1.2px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 2px 0 rgba(0, 0, 0, 0.5) !important;
+}
+
+.app[data-accent-theme="bronze"].dark-mode .task-box:focus-within {
+  border-color: #a68b64 !important;
+  box-shadow: 
+    0 14px 44px -4px rgba(0, 0, 0, 0.75),
+    0 0 0 2px rgba(166, 139, 100, 0.35),
+    0 0 26px -2px rgba(166, 139, 100, 0.3),
+    inset 0 1px 1.2px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 2px 0 rgba(0, 0, 0, 0.6) !important;
+  transform: translateY(-1px) !important;
 }
 
 .app[data-accent-theme="bronze"] .suggestions {
@@ -176,29 +220,42 @@
   font-weight: 500 !important;
   padding: 9px 18px !important;
   border-radius: 999px !important;
-  border: 1px solid #e5e0d5 !important;
-  background: rgba(255, 254, 250, 0.8) !important;
+  border: 1px solid rgba(166, 139, 100, 0.28) !important;
+  background: rgba(255, 254, 250, 0.72) !important;
+  backdrop-filter: blur(18px) saturate(170%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(170%) !important;
   color: #383834 !important;
-  transition: all 0.18s ease !important;
+  box-shadow: 
+    0 2px 10px -2px rgba(166, 139, 100, 0.08),
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.85) !important;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
 .app[data-accent-theme="bronze"].dark-mode .suggestions button {
-  border-color: #2c2d2a !important;
-  background: rgba(40, 41, 37, 0.8) !important;
+  border-color: rgba(166, 139, 100, 0.32) !important;
+  background: rgba(40, 41, 37, 0.75) !important;
+  backdrop-filter: blur(18px) saturate(170%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(170%) !important;
   color: #d6d0c7 !important;
+  box-shadow: 
+    0 2px 10px -2px rgba(0, 0, 0, 0.4),
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.12) !important;
 }
 
 .app[data-accent-theme="bronze"] .suggestions button:hover {
   border-color: #a68b64 !important;
   color: #a68b64 !important;
-  background: #fffefa !important;
-  transform: translateY(-1px) !important;
+  background: rgba(255, 254, 250, 0.95) !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 8px 24px -4px rgba(166, 139, 100, 0.22), inset 0 1px 1px rgba(255, 255, 255, 0.98) !important;
 }
 
 .app[data-accent-theme="bronze"].dark-mode .suggestions button:hover {
-  background: #2c2d29 !important;
+  background: rgba(46, 48, 44, 0.92) !important;
   color: #f7f4ec !important;
   border-color: #a68b64 !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.2) !important;
 }
 
 .app[data-accent-theme="bronze"] .task-box input {
@@ -219,18 +276,22 @@
 }
 
 .app[data-accent-theme="bronze"] .send-button {
-  background: #a68b64 !important;
+  background: linear-gradient(135deg, #a68b64 0%, #8e734c 100%) !important;
   color: #ffffff !important;
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  box-shadow: 0 4px 14px rgba(166, 139, 100, 0.38), inset 0 1px 1px rgba(255, 255, 255, 0.5) !important;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease !important;
 }
 
 .app[data-accent-theme="bronze"] .send-button:hover {
-  background: #93764b !important;
-  transform: scale(1.05) !important;
+  background: linear-gradient(135deg, #b59b74 0%, #9e8258 100%) !important;
+  transform: scale(1.06) !important;
+  box-shadow: 0 6px 20px rgba(166, 139, 100, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.6) !important;
 }
 
 .app[data-accent-theme="bronze"] .microphone {
   color: #77746c !important;
+  transition: color 0.18s ease, transform 0.18s ease !important;
 }
 
 .app[data-accent-theme="bronze"].dark-mode .microphone {
@@ -239,25 +300,36 @@
 
 .app[data-accent-theme="bronze"] .microphone:hover {
   color: #a68b64 !important;
+  transform: scale(1.08) !important;
 }
 
 /* ========================================================================== */
-/* 4. HOME SUGGESTIONS IN BRONZE THEME                                        */
+/* 4. HOME SUGGESTIONS IN BRONZE THEME — LIQUID GLASS LOZENGES                */
 /* ========================================================================== */
 
 .app[data-accent-theme="bronze"] .suggestions button {
-  background: #fffefa !important;
-  border: 1px solid #e5e0d5 !important;
+  background: rgba(255, 254, 250, 0.72) !important;
+  backdrop-filter: blur(20px) saturate(170%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(170%) !important;
+  border: 1px solid rgba(166, 139, 100, 0.3) !important;
   color: #20201d !important;
   font-family: 'Inter', sans-serif !important;
-  box-shadow: 0 2px 8px -2px rgba(32, 32, 29, 0.04) !important;
+  box-shadow: 
+    0 4px 14px -2px rgba(166, 139, 100, 0.1),
+    0 1px 3px 0 rgba(32, 32, 29, 0.04),
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.9) !important;
   transition: all 0.24s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
 .app[data-accent-theme="bronze"].dark-mode .suggestions button {
-  background: #282925 !important;
-  border: 1px solid #2c2d2a !important;
+  background: rgba(40, 41, 37, 0.75) !important;
+  backdrop-filter: blur(20px) saturate(170%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(170%) !important;
+  border: 1px solid rgba(166, 139, 100, 0.35) !important;
   color: #f7f4ec !important;
+  box-shadow: 
+    0 4px 16px -2px rgba(0, 0, 0, 0.45),
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.14) !important;
 }
 
 .app[data-accent-theme="bronze"] .suggestions button svg {
@@ -265,58 +337,94 @@
 }
 
 .app[data-accent-theme="bronze"] .suggestions button:hover {
-  background: #ffffff !important;
+  background: rgba(255, 254, 250, 0.96) !important;
   border-color: #a68b64 !important;
   transform: translateY(-2px) !important;
-  box-shadow: 0 8px 24px -4px rgba(166, 139, 100, 0.18) !important;
+  box-shadow: 
+    0 8px 26px -4px rgba(166, 139, 100, 0.24),
+    inset 0 1px 1.5px 0 rgba(255, 255, 255, 1) !important;
 }
 
 .app[data-accent-theme="bronze"].dark-mode .suggestions button:hover {
-  background: #2e302c !important;
+  background: rgba(48, 50, 45, 0.94) !important;
   border-color: #a68b64 !important;
-  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.5) !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 
+    0 8px 28px -4px rgba(0, 0, 0, 0.65),
+    inset 0 1px 1.5px 0 rgba(255, 255, 255, 0.22) !important;
 }
 
 /* Backend status in Bronze theme */
 .app[data-accent-theme="bronze"] .backend-status {
-  background: #fffefa !important;
-  border: 1px solid #e5e0d5 !important;
+  background: rgba(255, 254, 250, 0.75) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(166, 139, 100, 0.25) !important;
   color: #77746c !important;
-  box-shadow: 0 2px 8px -2px rgba(32, 32, 29, 0.04) !important;
+  box-shadow: 0 2px 10px -2px rgba(166, 139, 100, 0.08), inset 0 1px 1px rgba(255, 255, 255, 0.8) !important;
 }
 
 .app[data-accent-theme="bronze"].dark-mode .backend-status {
-  background: #282925 !important;
-  border: 1px solid #2c2d2a !important;
+  background: rgba(40, 41, 37, 0.75) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(166, 139, 100, 0.3) !important;
   color: #a3a096 !important;
+  box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.1) !important;
 }
 
 /* ========================================================================== */
-/* 5. CHAT CONVERSATION IN BRONZE THEME                                       */
+/* 5. CHAT CONVERSATION IN BRONZE THEME — LIQUID SPATIAL BUBBLES              */
 /* ========================================================================== */
 
 .app[data-accent-theme="bronze"] .conversation-message.user {
-  background: #efebe1 !important;
-  border: 1px solid #e5e0d5 !important;
+  background: rgba(239, 235, 225, 0.82) !important;
+  backdrop-filter: blur(24px) saturate(170%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(170%) !important;
+  border: 1px solid rgba(166, 139, 100, 0.32) !important;
   color: #20201d !important;
-  border-radius: 16px 16px 2px 16px !important;
-  box-shadow: 0 2px 6px -1px rgba(32, 32, 29, 0.04) !important;
+  border-radius: 18px 18px 4px 18px !important;
+  box-shadow: 
+    0 4px 18px -2px rgba(166, 139, 100, 0.12),
+    inset 0 1px 1.5px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 2px 0 rgba(166, 139, 100, 0.15) !important;
 }
 
 .app[data-accent-theme="bronze"].dark-mode .conversation-message.user {
-  background: #2c2d2a !important;
-  border: 1px solid rgba(247, 244, 236, 0.1) !important;
+  background: rgba(44, 45, 42, 0.82) !important;
+  backdrop-filter: blur(24px) saturate(170%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(170%) !important;
+  border: 1px solid rgba(166, 139, 100, 0.4) !important;
   color: #f7f4ec !important;
-  box-shadow: 0 2px 6px -1px rgba(0, 0, 0, 0.3) !important;
+  box-shadow: 
+    0 4px 20px -2px rgba(0, 0, 0, 0.5),
+    inset 0 1px 1.2px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 2px 0 rgba(0, 0, 0, 0.4) !important;
 }
 
 .app[data-accent-theme="bronze"] .conversation-message.nova {
   color: #20201d !important;
   line-height: 1.65 !important;
+  background: rgba(255, 254, 250, 0.72) !important;
+  backdrop-filter: blur(22px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
+  border: 1px solid rgba(166, 139, 100, 0.22) !important;
+  border-radius: 18px 18px 18px 4px !important;
+  padding: 18px 22px !important;
+  box-shadow: 
+    0 6px 22px -4px rgba(166, 139, 100, 0.08),
+    inset 0 1px 1.5px 0 rgba(255, 255, 255, 0.9) !important;
 }
 
 .app[data-accent-theme="bronze"].dark-mode .conversation-message.nova {
   color: #f7f4ec !important;
+  background: rgba(34, 35, 32, 0.75) !important;
+  backdrop-filter: blur(22px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
+  border: 1px solid rgba(166, 139, 100, 0.26) !important;
+  box-shadow: 
+    0 6px 24px -4px rgba(0, 0, 0, 0.5),
+    inset 0 1px 1.2px 0 rgba(255, 255, 255, 0.12) !important;
 }
 
 .app[data-accent-theme="bronze"] .conversation-message.nova a {
@@ -326,54 +434,87 @@
 }
 
 .app[data-accent-theme="bronze"] .nova-response-action {
-  border-color: #e5e0d5 !important;
-  background: #fffefa !important;
+  border: 1px solid rgba(166, 139, 100, 0.25) !important;
+  background: rgba(255, 254, 250, 0.75) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
   color: #77746c !important;
+  border-radius: 8px !important;
+  box-shadow: 0 1px 4px rgba(166, 139, 100, 0.08), inset 0 1px 1px rgba(255, 255, 255, 0.8) !important;
 }
 
 .app[data-accent-theme="bronze"].dark-mode .nova-response-action {
-  border-color: #2c2d2a !important;
-  background: #282925 !important;
+  border: 1px solid rgba(166, 139, 100, 0.3) !important;
+  background: rgba(40, 41, 37, 0.75) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
   color: #a3a096 !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.1) !important;
 }
 
 .app[data-accent-theme="bronze"] .nova-response-action:hover {
   border-color: #a68b64 !important;
   color: #20201d !important;
+  background: rgba(255, 254, 250, 0.95) !important;
+  transform: translateY(-1px) !important;
 }
 
 .app[data-accent-theme="bronze"].dark-mode .nova-response-action:hover {
   color: #f7f4ec !important;
+  background: rgba(46, 48, 44, 0.92) !important;
+  border-color: #a68b64 !important;
+  transform: translateY(-1px) !important;
 }
 
 .app[data-accent-theme="bronze"] .nova-thinking-inline {
-  background: #fffefa !important;
-  border-color: #e5e0d5 !important;
+  background: rgba(255, 254, 250, 0.75) !important;
+  backdrop-filter: blur(18px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+  border: 1px solid rgba(166, 139, 100, 0.28) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 2px 10px -2px rgba(166, 139, 100, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.9) !important;
 }
 
 .app[data-accent-theme="bronze"].dark-mode .nova-thinking-inline {
-  background: #282925 !important;
-  border-color: #2c2d2a !important;
+  background: rgba(40, 41, 37, 0.78) !important;
+  backdrop-filter: blur(18px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+  border: 1px solid rgba(166, 139, 100, 0.32) !important;
+  box-shadow: 0 4px 14px -2px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.12) !important;
 }
 
 .app[data-accent-theme="bronze"] .nova-thinking-indicator i {
   background: #a68b64 !important;
+  box-shadow: 0 0 8px rgba(166, 139, 100, 0.5) !important;
 }
 
 /* ========================================================================== */
-/* 6. SETTINGS PANELS IN BRONZE THEME                                         */
+/* 6. SETTINGS PANELS IN BRONZE THEME — OPTICAL GLASS CARDS                   */
 /* ========================================================================== */
 
 .app[data-accent-theme="bronze"] .settings-card {
-  background: #fffefa !important;
-  border: 1px solid #e5e0d5 !important;
-  box-shadow: 0 2px 10px -2px rgba(32, 32, 29, 0.04) !important;
+  background: rgba(255, 254, 250, 0.76) !important;
+  backdrop-filter: blur(26px) saturate(170%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(170%) !important;
+  border: 1px solid rgba(166, 139, 100, 0.28) !important;
+  border-radius: 16px !important;
+  box-shadow: 
+    0 6px 26px -4px rgba(166, 139, 100, 0.12),
+    0 2px 6px -1px rgba(32, 32, 29, 0.04),
+    inset 0 1px 1.5px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 2px 0 rgba(166, 139, 100, 0.1) !important;
 }
 
 .app[data-accent-theme="bronze"].dark-mode .settings-card {
-  background: #282925 !important;
-  border: 1px solid #2c2d2a !important;
-  box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.35) !important;
+  background: rgba(40, 41, 37, 0.8) !important;
+  backdrop-filter: blur(26px) saturate(170%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(170%) !important;
+  border: 1px solid rgba(166, 139, 100, 0.34) !important;
+  border-radius: 16px !important;
+  box-shadow: 
+    0 8px 30px -4px rgba(0, 0, 0, 0.5),
+    inset 0 1px 1.2px 0 rgba(255, 255, 255, 0.15),
+    inset 0 -1px 2px 0 rgba(0, 0, 0, 0.4) !important;
 }
 
 .app[data-accent-theme="bronze"] .settings-card-label {
@@ -700,3 +841,649 @@
     width: 100%;
   }
 }
+
+/* ========================================================================== */
+/* 8. APPLE LIQUID GLASS — OPTICAL DESIGN SYSTEM & VARIABLES                  */
+/* Pure optical simulation: IOR 1.39, Dispersion 10.32, Fresnel 35.0          */
+/* Strictly scoped to NOVA Bronze Edition (data-accent-theme="bronze")        */
+/* ========================================================================== */
+
+.app[data-accent-theme="bronze"] {
+  --lg-blur-tier: 28px;
+  --lg-ior: 1.39;
+  --lg-thickness: 20.69px;
+  --lg-dispersion: 10.32;
+  --lg-fresnel: 0.35;
+  --lg-glare-angle: 45deg;
+  --lg-bronze-primary: #a68b64;
+  --lg-bronze-glow: rgba(166, 139, 100, 0.22);
+  --lg-surface-light: rgba(255, 254, 250, 0.76);
+  --lg-surface-dark: rgba(38, 39, 36, 0.78);
+  --lg-border-light: rgba(166, 139, 100, 0.32);
+  --lg-border-dark: rgba(166, 139, 100, 0.38);
+  --lg-specular-top: inset 0 1px 1.5px 0 rgba(255, 255, 255, 0.95);
+  --lg-specular-bottom: inset 0 -1px 2px 0 rgba(166, 139, 100, 0.16);
+  --lg-shadow-ambient: 0 8px 32px -4px rgba(166, 139, 100, 0.16);
+  --lg-shadow-crisp: 0 2px 6px -1px rgba(32, 32, 29, 0.05);
+}
+
+.app[data-accent-theme="bronze"].dark-mode {
+  --lg-specular-top: inset 0 1px 1.2px 0 rgba(255, 255, 255, 0.18);
+  --lg-specular-bottom: inset 0 -1px 2px 0 rgba(0, 0, 0, 0.45);
+  --lg-shadow-ambient: 0 10px 36px -4px rgba(0, 0, 0, 0.6);
+  --lg-shadow-crisp: 0 2px 8px -1px rgba(0, 0, 0, 0.4);
+}
+
+/* ========================================================================== */
+/* 9. DOMAIN 1: MAIN APPLICATION CHROME & PRIMARY SHELL                       */
+/* Surfaces 1 through 8                                                       */
+/* ========================================================================== */
+
+/* Surface 1: Floating Spatial Glass Top Header Ribbon */
+.app[data-accent-theme="bronze"] .luxury-header,
+.app[data-accent-theme="bronze"] .top-header,
+.app[data-accent-theme="bronze"] .header-actions,
+.app[data-accent-theme="bronze"] .nav-header {
+  background: var(--lg-surface-light) !important;
+  backdrop-filter: blur(var(--lg-blur-tier)) saturate(180%) contrast(105%) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur-tier)) saturate(180%) contrast(105%) !important;
+  border-bottom: 1px solid var(--lg-border-light) !important;
+  box-shadow: var(--lg-shadow-ambient), var(--lg-specular-top) !important;
+}
+
+.app[data-accent-theme="bronze"].dark-mode .luxury-header,
+.app[data-accent-theme="bronze"].dark-mode .top-header,
+.app[data-accent-theme="bronze"].dark-mode .header-actions,
+.app[data-accent-theme="bronze"].dark-mode .nav-header {
+  background: var(--lg-surface-dark) !important;
+  border-bottom: 1px solid var(--lg-border-dark) !important;
+  box-shadow: var(--lg-shadow-ambient), var(--lg-specular-top) !important;
+}
+
+/* Surface 3: Curved Vision Glass Popover & Mode Selector */
+.app[data-accent-theme="bronze"] .model-selector-btn,
+.app[data-accent-theme="bronze"] .mode-selector-pill {
+  background: rgba(255, 254, 250, 0.82) !important;
+  backdrop-filter: blur(18px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+  border: 1px solid var(--lg-border-light) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 2px 10px rgba(166, 139, 100, 0.1), var(--lg-specular-top) !important;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.app[data-accent-theme="bronze"] .model-selector-btn:hover {
+  background: rgba(255, 254, 250, 0.98) !important;
+  border-color: var(--lg-bronze-primary) !important;
+  box-shadow: 0 4px 16px rgba(166, 139, 100, 0.22), var(--lg-specular-top) !important;
+}
+
+.app[data-accent-theme="bronze"] .model-selector-dropdown,
+.app[data-accent-theme="bronze"] .model-dropdown {
+  background: rgba(255, 254, 250, 0.88) !important;
+  backdrop-filter: blur(32px) saturate(180%) contrast(105%) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(180%) contrast(105%) !important;
+  border: 1px solid var(--lg-border-light) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 16px 48px -6px rgba(166, 139, 100, 0.25), var(--lg-specular-top) !important;
+}
+
+.app[data-accent-theme="bronze"].dark-mode .model-selector-dropdown,
+.app[data-accent-theme="bronze"].dark-mode .model-dropdown {
+  background: rgba(36, 37, 34, 0.9) !important;
+  border-color: var(--lg-border-dark) !important;
+  box-shadow: 0 18px 52px -6px rgba(0, 0, 0, 0.75), var(--lg-specular-top) !important;
+}
+
+/* Surface 5: Recessed Frosted Glass Search Lozenge */
+.app[data-accent-theme="bronze"] .sidebar-chat-search-wrap,
+.app[data-accent-theme="bronze"] .sidebar-chat-search-input,
+.app[data-accent-theme="bronze"] .chat-search-input {
+  background: rgba(255, 254, 250, 0.65) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border: 1px solid var(--lg-border-light) !important;
+  border-radius: 10px !important;
+  box-shadow: inset 0 1px 3px rgba(32, 32, 29, 0.04), var(--lg-specular-bottom) !important;
+  transition: all 0.2s ease !important;
+}
+
+.app[data-accent-theme="bronze"] .sidebar-chat-search-input:focus,
+.app[data-accent-theme="bronze"] .chat-search-input:focus {
+  background: rgba(255, 254, 250, 0.92) !important;
+  border-color: var(--lg-bronze-primary) !important;
+  box-shadow: 0 0 0 2px rgba(166, 139, 100, 0.2), inset 0 1px 1px rgba(255, 255, 255, 0.9) !important;
+}
+
+.app[data-accent-theme="bronze"].dark-mode .sidebar-chat-search-input,
+.app[data-accent-theme="bronze"].dark-mode .chat-search-input {
+  background: rgba(30, 31, 28, 0.7) !important;
+  border-color: var(--lg-border-dark) !important;
+}
+
+/* Surface 6: Beveled Glass Identity Tile / Sidebar Profile */
+.app[data-accent-theme="bronze"] .sidebar-profile-row,
+.app[data-accent-theme="bronze"] .sidebar-user-pill {
+  background: rgba(255, 254, 250, 0.6) !important;
+  backdrop-filter: blur(16px) !important;
+  border: 1px solid var(--lg-border-light) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--lg-shadow-crisp), var(--lg-specular-top) !important;
+}
+
+.app[data-accent-theme="bronze"] .sidebar-profile-avatar {
+  background: linear-gradient(135deg, #a68b64 0%, #8e734c 100%) !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 8px rgba(166, 139, 100, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.4) !important;
+  border: 1px solid rgba(255, 255, 255, 0.25) !important;
+}
+
+.app[data-accent-theme="bronze"].dark-mode .sidebar-profile-row,
+.app[data-accent-theme="bronze"].dark-mode .sidebar-user-pill {
+  background: rgba(40, 41, 37, 0.65) !important;
+  border-color: var(--lg-border-dark) !important;
+}
+
+/* Surface 7: Glass Prismatic Splitter / Sidebar Resize Gutter */
+.app[data-accent-theme="bronze"] .sidebar-resize-handle,
+.app[data-accent-theme="bronze"] .resize-gutter {
+  background: transparent !important;
+  transition: background 0.24s ease, box-shadow 0.24s ease !important;
+}
+
+.app[data-accent-theme="bronze"] .sidebar-resize-handle:hover,
+.app[data-accent-theme="bronze"] .sidebar-resize-handle:active {
+  background: linear-gradient(180deg, transparent, rgba(166, 139, 100, 0.45) 50%, transparent) !important;
+  box-shadow: 0 0 12px rgba(166, 139, 100, 0.4) !important;
+}
+
+/* ========================================================================== */
+/* 10. DOMAIN 2: CHAT STREAM, REASONING & EXECUTION                           */
+/* Surfaces 9 through 18                                                      */
+/* ========================================================================== */
+
+/* Surface 11: Obsidian Glass Thought Vault (DeepSeek Scratchpad) */
+.app[data-accent-theme="bronze"] .thought-scratchpad,
+.app[data-accent-theme="bronze"] .thought-content,
+.app[data-accent-theme="bronze"] .thinking-process-drawer {
+  background: rgba(25, 26, 24, 0.85) !important;
+  backdrop-filter: blur(24px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
+  border: 1px solid rgba(166, 139, 100, 0.35) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 8px 30px -4px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.12) !important;
+  color: #d6d0c7 !important;
+}
+
+/* Surface 12: Refractive Specialist Agent Action Badges */
+.app[data-accent-theme="bronze"] .activity-card,
+.app[data-accent-theme="bronze"] .agent-pill,
+.app[data-accent-theme="bronze"] .execution-step-card {
+  background: rgba(255, 254, 250, 0.74) !important;
+  backdrop-filter: blur(18px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+  border: 1px solid var(--lg-border-light) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--lg-shadow-crisp), var(--lg-specular-top) !important;
+}
+
+.app[data-accent-theme="bronze"].dark-mode .activity-card,
+.app[data-accent-theme="bronze"].dark-mode .agent-pill,
+.app[data-accent-theme="bronze"].dark-mode .execution-step-card {
+  background: rgba(40, 41, 37, 0.78) !important;
+  border-color: var(--lg-border-dark) !important;
+}
+
+/* Surface 13: Layered Glass Stepper Deck (Execution Plan) */
+.app[data-accent-theme="bronze"] .plan-container,
+.app[data-accent-theme="bronze"] .plan-step-item,
+.app[data-accent-theme="bronze"] .execution-plan-wrapper {
+  background: rgba(255, 254, 250, 0.75) !important;
+  backdrop-filter: blur(20px) !important;
+  border: 1px solid var(--lg-border-light) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--lg-shadow-ambient), var(--lg-specular-top) !important;
+}
+
+.app[data-accent-theme="bronze"].dark-mode .plan-container,
+.app[data-accent-theme="bronze"].dark-mode .plan-step-item {
+  background: rgba(38, 39, 36, 0.8) !important;
+  border-color: var(--lg-border-dark) !important;
+}
+
+/* Surface 14: Smoky Obsidian Terminal Glass & Code Headers */
+.app[data-accent-theme="bronze"] .code-block-wrapper,
+.app[data-accent-theme="bronze"] .code-wrapper,
+.app[data-accent-theme="bronze"] pre code {
+  background: rgba(24, 25, 23, 0.88) !important;
+  backdrop-filter: blur(24px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
+  border: 1px solid rgba(166, 139, 100, 0.3) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 10px 32px -4px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.1) !important;
+}
+
+.app[data-accent-theme="bronze"] .code-header {
+  background: rgba(34, 35, 32, 0.75) !important;
+  backdrop-filter: blur(16px) !important;
+  border-bottom: 1px solid rgba(166, 139, 100, 0.25) !important;
+}
+
+/* Surface 15: Crystal File Deck & Created Files Tiles */
+.app[data-accent-theme="bronze"] .created-files-preview,
+.app[data-accent-theme="bronze"] .file-link-card,
+.app[data-accent-theme="bronze"] .project-tile {
+  background: rgba(255, 254, 250, 0.76) !important;
+  backdrop-filter: blur(18px) saturate(160%) !important;
+  border: 1px solid var(--lg-border-light) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--lg-shadow-crisp), var(--lg-specular-top) !important;
+}
+
+.app[data-accent-theme="bronze"].dark-mode .file-link-card,
+.app[data-accent-theme="bronze"].dark-mode .project-tile {
+  background: rgba(40, 41, 37, 0.78) !important;
+  border-color: var(--lg-border-dark) !important;
+}
+
+/* Surface 16: Floating Glass Browser Cockpit HUD */
+.app[data-accent-theme="bronze"] .browser-viewport-container,
+.app[data-accent-theme="bronze"] .browser-viewport-hud,
+.app[data-accent-theme="bronze"] .browser-bar {
+  background: rgba(255, 254, 250, 0.8) !important;
+  backdrop-filter: blur(28px) saturate(170%) !important;
+  border: 1px solid var(--lg-border-light) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--lg-shadow-ambient), var(--lg-specular-top) !important;
+}
+
+.app[data-accent-theme="bronze"].dark-mode .browser-viewport-hud {
+  background: rgba(34, 35, 32, 0.82) !important;
+  border-color: var(--lg-border-dark) !important;
+}
+
+/* Surface 17: Spatial Terminal Glass Slab */
+.app[data-accent-theme="bronze"] .terminal-drawer,
+.app[data-accent-theme="bronze"] .terminal-tabs,
+.app[data-accent-theme="bronze"] .terminal-window {
+  background: rgba(22, 23, 21, 0.9) !important;
+  backdrop-filter: blur(32px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(180%) !important;
+  border-top: 1px solid rgba(166, 139, 100, 0.35) !important;
+  box-shadow: 0 -8px 36px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Surface 18: Capybara Liquid Glass Floating Capsule */
+.app[data-accent-theme="bronze"] .capybara-loader-container,
+.app[data-accent-theme="bronze"] .capybara-status-pill,
+.app[data-accent-theme="bronze"] .loader-capsule {
+  background: rgba(255, 254, 250, 0.85) !important;
+  backdrop-filter: blur(24px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+  border: 1px solid var(--lg-border-light) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 8px 32px rgba(166, 139, 100, 0.24), var(--lg-specular-top) !important;
+}
+
+.app[data-accent-theme="bronze"].dark-mode .capybara-loader-container,
+.app[data-accent-theme="bronze"].dark-mode .capybara-status-pill {
+  background: rgba(42, 43, 39, 0.86) !important;
+  border-color: var(--lg-border-dark) !important;
+  box-shadow: 0 10px 36px rgba(0, 0, 0, 0.65), var(--lg-specular-top) !important;
+}
+
+/* ========================================================================== */
+/* 11. DOMAIN 3: MODALS, DIALOGS, OVERLAYS & SETTINGS                         */
+/* Surfaces 19 through 25                                                     */
+/* ========================================================================== */
+
+/* Surface 19: VisionOS Spatial Depth Field Backdrop */
+.app[data-accent-theme="bronze"] .settings-modal-backdrop,
+.app[data-accent-theme="bronze"] .modal-backdrop,
+.app[data-accent-theme="bronze"] .dialog-backdrop {
+  backdrop-filter: blur(24px) saturate(140%) brightness(0.9) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(140%) brightness(0.9) !important;
+  background: rgba(32, 32, 29, 0.35) !important;
+}
+
+.app[data-accent-theme="bronze"].dark-mode .settings-modal-backdrop {
+  background: rgba(12, 13, 11, 0.6) !important;
+  backdrop-filter: blur(28px) saturate(150%) brightness(0.8) !important;
+}
+
+/* Surface 20: Liquid Glass Floating Settings Window */
+.app[data-accent-theme="bronze"] .settings-modal,
+.app[data-accent-theme="bronze"] .settings-window,
+.app[data-accent-theme="bronze"] .modal-content {
+  background: rgba(255, 254, 250, 0.85) !important;
+  backdrop-filter: blur(36px) saturate(190%) contrast(106%) !important;
+  -webkit-backdrop-filter: blur(36px) saturate(190%) contrast(106%) !important;
+  border: 1px solid var(--lg-border-light) !important;
+  border-radius: 24px !important;
+  box-shadow: 0 24px 64px -8px rgba(166, 139, 100, 0.28), var(--lg-specular-top), var(--lg-specular-bottom) !important;
+}
+
+.app[data-accent-theme="bronze"].dark-mode .settings-modal,
+.app[data-accent-theme="bronze"].dark-mode .settings-window {
+  background: rgba(34, 35, 32, 0.88) !important;
+  border-color: var(--lg-border-dark) !important;
+  box-shadow: 0 28px 72px -8px rgba(0, 0, 0, 0.8), var(--lg-specular-top), var(--lg-specular-bottom) !important;
+}
+
+/* Surface 21: Frosted Segmented Control Navigation Rail */
+.app[data-accent-theme="bronze"] .settings-tabs,
+.app[data-accent-theme="bronze"] .settings-nav-rail,
+.app[data-accent-theme="bronze"] .settings-rail {
+  background: rgba(239, 235, 225, 0.72) !important;
+  backdrop-filter: blur(18px) !important;
+  border: 1px solid var(--lg-border-light) !important;
+  border-radius: 14px !important;
+  padding: 4px !important;
+  box-shadow: inset 0 1px 2px rgba(32, 32, 29, 0.05) !important;
+}
+
+.app[data-accent-theme="bronze"].dark-mode .settings-tabs {
+  background: rgba(28, 29, 26, 0.75) !important;
+  border-color: var(--lg-border-dark) !important;
+}
+
+/* Surface 23: Coder 3-Stage Lens Buttons / Segmented Switches */
+.app[data-accent-theme="bronze"] .lens-selector-btn,
+.app[data-accent-theme="bronze"] .tab-pill-btn,
+.app[data-accent-theme="bronze"] .stage-lens-pill {
+  background: rgba(255, 254, 250, 0.7) !important;
+  backdrop-filter: blur(16px) !important;
+  border: 1px solid var(--lg-border-light) !important;
+  border-radius: 999px !important;
+  padding: 6px 14px !important;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.app[data-accent-theme="bronze"] .lens-selector-btn.active,
+.app[data-accent-theme="bronze"] .stage-lens-pill.active {
+  background: var(--lg-bronze-primary) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(166, 139, 100, 0.45) !important;
+}
+
+/* Surface 24: Zero-Lag Cursor Tooltip Droplets */
+.app[data-accent-theme="bronze"] .tooltip-bubble,
+.app[data-accent-theme="bronze"] [data-tooltip]::after,
+.app[data-accent-theme="bronze"] .popover-bubble {
+  background: rgba(32, 33, 30, 0.9) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border: 1px solid rgba(166, 139, 100, 0.45) !important;
+  color: #f7f4ec !important;
+  border-radius: 8px !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4) !important;
+}
+
+/* Surface 25: Security Approval Alert Modal & Toast Notifications */
+.app[data-accent-theme="bronze"] .approval-modal,
+.app[data-accent-theme="bronze"] .toast-notification,
+.app[data-accent-theme="bronze"] .alert-banner,
+.app[data-accent-theme="bronze"] .approval-card {
+  background: rgba(255, 254, 250, 0.88) !important;
+  backdrop-filter: blur(28px) saturate(180%) !important;
+  border: 1px solid var(--lg-border-light) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 14px 44px -4px rgba(166, 139, 100, 0.25), var(--lg-specular-top) !important;
+}
+
+.app[data-accent-theme="bronze"].dark-mode .approval-modal,
+.app[data-accent-theme="bronze"].dark-mode .toast-notification {
+  background: rgba(38, 39, 36, 0.9) !important;
+  border-color: var(--lg-border-dark) !important;
+  box-shadow: 0 16px 48px -4px rgba(0, 0, 0, 0.7), var(--lg-specular-top) !important;
+}
+
+/* ========================================================================== */
+/* 12. DOMAIN 4: VOICE MODE & SPATIAL HUD                                     */
+/* Surfaces 26 through 30                                                     */
+/* ========================================================================== */
+
+/* Surface 26: Full-Screen Voice Spatial Canvas */
+.app[data-accent-theme="bronze"] .voice-mode-modal,
+.app[data-accent-theme="bronze"] .voice-mode-overlay,
+.app[data-accent-theme="bronze"] .voice-canvas {
+  background: radial-gradient(ellipse at 50% 40%, rgba(166, 139, 100, 0.12) 0%, rgba(247, 244, 236, 0.94) 70%, rgba(239, 235, 225, 0.98) 100%) !important;
+  backdrop-filter: blur(36px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(36px) saturate(180%) !important;
+}
+
+.app[data-accent-theme="bronze"].dark-mode .voice-mode-modal,
+.app[data-accent-theme="bronze"].dark-mode .voice-mode-overlay {
+  background: radial-gradient(ellipse at 50% 40%, rgba(166, 139, 100, 0.18) 0%, rgba(25, 26, 24, 0.96) 70%, rgba(18, 19, 17, 0.99) 100%) !important;
+}
+
+/* Surface 27: Mercury Orb Refractive Lens Halo */
+.app[data-accent-theme="bronze"] .voice-orb-wrapper,
+.app[data-accent-theme="bronze"] .mercury-orb-container,
+.app[data-accent-theme="bronze"] .orb-halo {
+  filter: drop-shadow(0 0 45px rgba(166, 139, 100, 0.45)) !important;
+  transition: filter 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+/* Surface 28: Live Speech Transcription Capsule */
+.app[data-accent-theme="bronze"] .voice-caption-pill,
+.app[data-accent-theme="bronze"] .voice-transcript-card,
+.app[data-accent-theme="bronze"] .voice-mode-caption {
+  background: rgba(255, 254, 250, 0.82) !important;
+  backdrop-filter: blur(28px) saturate(180%) contrast(105%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(180%) contrast(105%) !important;
+  border: 1px solid var(--lg-border-light) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 12px 40px -4px rgba(166, 139, 100, 0.22), var(--lg-specular-top) !important;
+}
+
+.app[data-accent-theme="bronze"].dark-mode .voice-caption-pill,
+.app[data-accent-theme="bronze"].dark-mode .voice-transcript-card {
+  background: rgba(38, 39, 36, 0.85) !important;
+  border-color: var(--lg-border-dark) !important;
+  box-shadow: 0 14px 44px -4px rgba(0, 0, 0, 0.65), var(--lg-specular-top) !important;
+}
+
+/* Surface 29: Dynamic Audio Level Meter Bar */
+.app[data-accent-theme="bronze"] .voice-capture-waveform,
+.app[data-accent-theme="bronze"] .voice-capture-bar,
+.app[data-accent-theme="bronze"] .audio-meter-bar {
+  background: rgba(255, 254, 250, 0.5) !important;
+  backdrop-filter: blur(12px) !important;
+  border-radius: 999px !important;
+}
+
+.app[data-accent-theme="bronze"] .voice-capture-bar {
+  background: linear-gradient(180deg, #b59b74 0%, #a68b64 100%) !important;
+  box-shadow: 0 0 8px rgba(166, 139, 100, 0.4) !important;
+}
+
+/* Surface 30: Voice Floating Control Dock */
+.app[data-accent-theme="bronze"] .voice-controls-dock,
+.app[data-accent-theme="bronze"] .voice-actions-toolbar,
+.app[data-accent-theme="bronze"] .voice-close-btn {
+  background: rgba(255, 254, 250, 0.82) !important;
+  backdrop-filter: blur(32px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(190%) !important;
+  border: 1px solid var(--lg-border-light) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 12px 36px -4px rgba(166, 139, 100, 0.2), var(--lg-specular-top) !important;
+}
+
+.app[data-accent-theme="bronze"].dark-mode .voice-controls-dock {
+  background: rgba(36, 37, 34, 0.85) !important;
+  border-color: var(--lg-border-dark) !important;
+  box-shadow: 0 14px 42px -4px rgba(0, 0, 0, 0.65), var(--lg-specular-top) !important;
+}
+
+/* ========================================================================== */
+/* 13. DOMAIN 5: HOME SHOWCASE & LANDING PAGE                                 */
+/* Surfaces 31 through 38                                                     */
+/* ========================================================================== */
+
+/* Surface 31: Product Showcase Bento Grid & OS Frame */
+.app[data-accent-theme="bronze"] .showcase-bento-grid,
+.app[data-accent-theme="bronze"] .preview-box,
+.app[data-accent-theme="bronze"] .os-frame-preview {
+  background: var(--lg-surface-light) !important;
+  backdrop-filter: blur(28px) saturate(170%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(170%) !important;
+  border: 1px solid var(--lg-border-light) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--lg-shadow-ambient), var(--lg-specular-top) !important;
+}
+
+.app[data-accent-theme="bronze"].dark-mode .preview-box,
+.app[data-accent-theme="bronze"].dark-mode .os-frame-preview {
+  background: var(--lg-surface-dark) !important;
+  border-color: var(--lg-border-dark) !important;
+}
+
+/* Surface 32: Local Architecture Inspector Deck */
+.app[data-accent-theme="bronze"] .arch-inspector-card,
+.app[data-accent-theme="bronze"] .architecture-deck,
+.app[data-accent-theme="bronze"] .arch-pipeline-node {
+  background: rgba(255, 254, 250, 0.74) !important;
+  backdrop-filter: blur(22px) !important;
+  border: 1px solid var(--lg-border-light) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--lg-shadow-crisp), var(--lg-specular-top) !important;
+}
+
+.app[data-accent-theme="bronze"].dark-mode .arch-inspector-card {
+  background: rgba(38, 39, 36, 0.78) !important;
+  border-color: var(--lg-border-dark) !important;
+}
+
+/* Surface 33: How It Works Step Progression Cards */
+.app[data-accent-theme="bronze"] .step-card,
+.app[data-accent-theme="bronze"] .workflow-step-item,
+.app[data-accent-theme="bronze"] .progression-card {
+  background: rgba(255, 254, 250, 0.76) !important;
+  backdrop-filter: blur(20px) !important;
+  border: 1px solid var(--lg-border-light) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--lg-shadow-crisp), var(--lg-specular-top) !important;
+  transition: all 0.24s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.app[data-accent-theme="bronze"] .step-card:hover {
+  transform: translateY(-2px) !important;
+  border-color: var(--lg-bronze-primary) !important;
+  box-shadow: 0 10px 30px -4px rgba(166, 139, 100, 0.2), var(--lg-specular-top) !important;
+}
+
+/* Surface 34: Technical Specs Hardware Grid */
+.app[data-accent-theme="bronze"] .specs-card-container,
+.app[data-accent-theme="bronze"] .tech-spec-tile,
+.app[data-accent-theme="bronze"] .hardware-grid-item {
+  background: rgba(255, 254, 250, 0.72) !important;
+  backdrop-filter: blur(24px) saturate(160%) !important;
+  border: 1px solid var(--lg-border-light) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--lg-shadow-crisp), var(--lg-specular-top) !important;
+}
+
+.app[data-accent-theme="bronze"].dark-mode .tech-spec-tile {
+  background: rgba(38, 39, 36, 0.76) !important;
+  border-color: var(--lg-border-dark) !important;
+}
+
+/* Surface 35: Use Cases Scenario & Quote Cards */
+.app[data-accent-theme="bronze"] .use-case-hero-card,
+.app[data-accent-theme="bronze"] .scenario-card,
+.app[data-accent-theme="bronze"] .testimonial-glass-card {
+  background: rgba(255, 254, 250, 0.78) !important;
+  backdrop-filter: blur(22px) !important;
+  border: 1px solid var(--lg-border-light) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--lg-shadow-ambient), var(--lg-specular-top) !important;
+}
+
+.app[data-accent-theme="bronze"].dark-mode .use-case-hero-card {
+  background: rgba(38, 39, 36, 0.8) !important;
+  border-color: var(--lg-border-dark) !important;
+}
+
+/* Surface 36: Capabilities Matrix Highlight Tiles */
+.app[data-accent-theme="bronze"] .capability-card,
+.app[data-accent-theme="bronze"] .feature-highlight-pill,
+.app[data-accent-theme="bronze"] .matrix-tile {
+  background: rgba(255, 254, 250, 0.7) !important;
+  backdrop-filter: blur(16px) !important;
+  border: 1px solid var(--lg-border-light) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--lg-shadow-crisp), var(--lg-specular-top) !important;
+}
+
+/* Surface 37: OS Download Slates */
+.app[data-accent-theme="bronze"] .download-card,
+.app[data-accent-theme="bronze"] .os-download-btn,
+.app[data-accent-theme="bronze"] .installer-tile {
+  background: rgba(255, 254, 250, 0.8) !important;
+  backdrop-filter: blur(24px) saturate(170%) !important;
+  border: 1px solid var(--lg-border-light) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--lg-shadow-ambient), var(--lg-specular-top) !important;
+  transition: all 0.24s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.app[data-accent-theme="bronze"] .download-card:hover {
+  transform: translateY(-3px) !important;
+  border-color: var(--lg-bronze-primary) !important;
+  box-shadow: 0 12px 36px -4px rgba(166, 139, 100, 0.26), var(--lg-specular-top) !important;
+}
+
+/* Surface 38: FAQ Glass Accordions & Footer Dock */
+.app[data-accent-theme="bronze"] .faq-accordion-item,
+.app[data-accent-theme="bronze"] .landing-footer-dock,
+.app[data-accent-theme="bronze"] .faq-question-btn {
+  background: rgba(255, 254, 250, 0.72) !important;
+  backdrop-filter: blur(20px) !important;
+  border: 1px solid var(--lg-border-light) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--lg-shadow-crisp), var(--lg-specular-top) !important;
+}
+
+.app[data-accent-theme="bronze"].dark-mode .faq-accordion-item {
+  background: rgba(38, 39, 36, 0.76) !important;
+  border-color: var(--lg-border-dark) !important;
+}
+
+/* ========================================================================== */
+/* 14. HARDWARE TIER FALLBACK CASCADES                                        */
+/* Adapts blur, caustics, and compositing to detected GPU capability          */
+/* Tier 1: WebGPU | Tier 2: WebGL2 | Tier 3: Three.js | Tier 4: SVG | Tier 5: CSS*/
+/* ========================================================================== */
+
+/* Tier 1: WebGPU Native Snell Ray-Tracing & Maximum Caustics */
+html[data-glass-tier="webgpu"] .app[data-accent-theme="bronze"] {
+  --lg-blur-tier: 36px;
+  --lg-shadow-ambient: 0 12px 42px -4px rgba(166, 139, 100, 0.22);
+}
+
+/* Tier 2: WebGL2 Multi-Pass FBO Pipeline */
+html[data-glass-tier="webgl2"] .app[data-accent-theme="bronze"] {
+  --lg-blur-tier: 28px;
+  --lg-shadow-ambient: 0 8px 32px -4px rgba(166, 139, 100, 0.18);
+}
+
+/* Tier 3: Three.js / WebGL1 Surface Derivative Tracing */
+html[data-glass-tier="three"] .app[data-accent-theme="bronze"] {
+  --lg-blur-tier: 22px;
+  --lg-shadow-ambient: 0 6px 24px -3px rgba(166, 139, 100, 0.14);
+}
+
+/* Tier 4: SVG Filter Displacement Fallback */
+html[data-glass-tier="svg"] .app[data-accent-theme="bronze"] {
+  --lg-blur-tier: 16px;
+  --lg-shadow-ambient: 0 4px 18px -2px rgba(166, 139, 100, 0.12);
+}
+
+/* Tier 5: Pure CSS3 Ultra-Lightweight Fallback (No GPU Shaders Required) */
+html[data-glass-tier="css"] .app[data-accent-theme="bronze"] {
+  --lg-blur-tier: 12px;
+  --lg-shadow-ambient: 0 3px 12px -2px rgba(166, 139, 100, 0.1);
+}
+

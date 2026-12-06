@@ -3,7 +3,6 @@ From Uiverse.io by Novaxlo - https://uiverse.io/Novaxlo/kind-snail-5
 MIT License, Copyright (c) Novaxlo (Novaxlo)
 */
 
-import React from 'react';
 import './CapybaraLoader.css';
 
 export default function CapybaraLoader() {
